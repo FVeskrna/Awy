@@ -11,8 +11,10 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
+        // The self-hosted variable builds register these names; the static names
+        // are kept as a fallback for anyone who has the fonts installed locally.
+        sans: ['Inter Variable', 'Inter', 'sans-serif'],
+        mono: ['JetBrains Mono Variable', 'JetBrains Mono', 'monospace'],
       },
       colors: {
         workspace: {
