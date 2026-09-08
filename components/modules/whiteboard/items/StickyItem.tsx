@@ -25,11 +25,12 @@ interface Props {
   transform: CanvasTransform;
   onUpdate: (updated: StickyItemType) => void;
   onDelete: () => void;
+  onContextMenu: (screenX: number, screenY: number) => void;
 }
 
 type InteractionMode = 'move' | 'resize' | null;
 
-export const StickyItem: React.FC<Props> = ({ item, transform, onUpdate, onDelete }) => {
+export const StickyItem: React.FC<Props> = ({ item, transform, onUpdate, onDelete, onContextMenu }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
   const mode = useRef<InteractionMode>(null);
@@ -116,6 +117,7 @@ export const StickyItem: React.FC<Props> = ({ item, transform, onUpdate, onDelet
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
+      onContextMenu={e => { e.preventDefault(); e.stopPropagation(); onContextMenu(e.clientX, e.clientY); }}
     >
       {/* Drag-handle header */}
       <div

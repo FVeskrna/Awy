@@ -1,9 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Whiteboard, WhiteboardItem } from '../types';
 import { supabase } from '../../../../lib/supabase';
 import { useAuth } from '../../../../services/authContext';
 
 const STORAGE_KEY = 'awy_whiteboards';
+
+// Item drags call updateItems on every pointermove, so the cloud write is debounced.
+// localStorage still updates synchronously — local-first behaviour is unchanged.
+const SYNC_DEBOUNCE_MS = 800;
 
 function loadFromStorage(): Whiteboard[] {
   try {
@@ -18,10 +22,39 @@ function saveToStorage(whiteboards: Whiteboard[]) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(whiteboards));
 }
 
+function toDbItem(item: WhiteboardItem, boardId: string, idx: number) {
+  return {
+    id: item.id,
+    whiteboard_id: boardId,
+    type: item.type,
+    z_index: item.zIndex ?? idx,
+    // position fields — x/y are NOT NULL in the DB. Arrows carry their geometry in
+    // x1/y1/x2/y2, so mirror the start point rather than sending null.
+    x: item.type === 'arrow' ? item.x1 : item.x,
+    y: item.type === 'arrow' ? item.y1 : item.y,
+    // sticky
+    content: item.type === 'sticky' ? item.content : null,
+    color: 'color' in item ? (item.color ?? null) : null,
+    width: item.type === 'sticky' ? (item.width ?? null) : item.type === 'shape' ? item.width : null,
+    height: item.type === 'sticky' ? (item.height ?? null) : item.type === 'shape' ? item.height : null,
+    // module_ref
+    module_id: item.type === 'module_ref' ? item.moduleId : null,
+    ref_id: item.type === 'module_ref' ? item.refId : null,
+    // arrow
+    x1: item.type === 'arrow' ? item.x1 : null,
+    y1: item.type === 'arrow' ? item.y1 : null,
+    x2: item.type === 'arrow' ? item.x2 : null,
+    y2: item.type === 'arrow' ? item.y2 : null,
+    // shape
+    shape: item.type === 'shape' ? item.shape : null,
+    fill_color: item.type === 'shape' ? (item.fillColor ?? null) : null,
+    stroke_color: item.type === 'shape' ? (item.strokeColor ?? null) : null,
+  };
+}
+
 async function syncToSupabase(whiteboards: Whiteboard[], userId: string) {
   if (!userId) return;
 
-  // Upsert whiteboards
   const dbBoards = whiteboards.map(w => ({
     id: w.id,
     user_id: userId,
@@ -34,55 +67,93 @@ async function syncToSupabase(whiteboards: Whiteboard[], userId: string) {
     if (error) console.error('Error syncing whiteboards:', error);
   }
 
-  // Upsert all items across all boards
-  const dbItems = whiteboards.flatMap(w =>
-    w.items.map((item, idx) => ({
-      id: item.id,
-      whiteboard_id: w.id,
-      type: item.type,
-      x: item.x,
-      y: item.y,
-      content: item.type === 'sticky' ? item.content : null,
-      module_id: item.type === 'module_ref' ? item.moduleId : null,
-      ref_id: item.type === 'module_ref' ? item.refId : null,
-      color: item.color ?? null,
-      width:  item.type === 'sticky' ? (item.width  ?? null) : null,
-      height: item.type === 'sticky' ? (item.height ?? null) : null,
-      z_index: idx,
-    }))
-  );
+  for (const w of whiteboards) {
+    const dbItems = w.items.map((item, idx) => toDbItem(item, w.id, idx));
 
-  if (dbItems.length > 0) {
-    const { error } = await supabase.from('whiteboard_items').upsert(dbItems);
-    if (error) console.error('Error syncing whiteboard items:', error);
+    if (dbItems.length > 0) {
+      const { error } = await supabase.from('whiteboard_items').upsert(dbItems);
+      if (error) console.error('Error syncing whiteboard items:', error);
+    }
+
+    // Reconcile deletions: drop any rows for this board that no longer exist locally.
+    // Without this, the remote fetch on next load resurrects deleted items.
+    let del = supabase.from('whiteboard_items').delete().eq('whiteboard_id', w.id);
+    if (dbItems.length > 0) {
+      const idList = dbItems.map(i => `"${i.id}"`).join(',');
+      del = del.not('id', 'in', `(${idList})`);
+    }
+    const { error } = await del;
+    if (error) console.error('Error pruning whiteboard items:', error);
   }
 }
 
-function mapDbItemToItem(item: any): WhiteboardItem | null {
+function mapDbItemToItem(item: any, idx: number): WhiteboardItem | null {
+  const zIndex = item.z_index ?? idx;
+
   if (item.type === 'sticky') {
     return {
       id: item.id,
       type: 'sticky',
-      x: item.x,
-      y: item.y,
+      x: item.x ?? 0,
+      y: item.y ?? 0,
       color: item.color || 'yellow',
       content: item.content || '',
-      width:  item.width  ?? undefined,
+      width: item.width ?? undefined,
       height: item.height ?? undefined,
+      zIndex,
     };
   }
+
   if (item.type === 'module_ref') {
     return {
       id: item.id,
       type: 'module_ref',
-      x: item.x,
-      y: item.y,
+      x: item.x ?? 0,
+      y: item.y ?? 0,
       moduleId: item.module_id,
       refId: item.ref_id,
       color: item.color || undefined,
+      zIndex,
     };
   }
+
+  if (item.type === 'arrow') {
+    return {
+      id: item.id,
+      type: 'arrow',
+      x1: item.x1 ?? 0,
+      y1: item.y1 ?? 0,
+      x2: item.x2 ?? 100,
+      y2: item.y2 ?? 100,
+      color: item.color ?? undefined,
+      zIndex,
+    };
+  }
+
+  if (item.type === 'shape') {
+    return {
+      id: item.id,
+      type: 'shape',
+      x: item.x ?? 0,
+      y: item.y ?? 0,
+      width: item.width ?? 200,
+      height: item.height ?? 150,
+      shape: item.shape ?? 'rectangle',
+      fillColor: item.fill_color ?? undefined,
+      strokeColor: item.stroke_color ?? undefined,
+      zIndex,
+    };
+  }
+
   return null;
+}
+
+// Migrate items from localStorage that may not have zIndex
+function migrateItems(items: WhiteboardItem[]): WhiteboardItem[] {
+  return items.map((item, idx) => ({
+    ...item,
+    zIndex: (item as any).zIndex ?? idx,
+  }));
 }
 
 export function useWhiteboards() {
@@ -90,17 +161,43 @@ export function useWhiteboards() {
   const [whiteboards, setWhiteboards] = useState<Whiteboard[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSync = useRef<Whiteboard[] | null>(null);
+  const userIdRef = useRef<string | undefined>(user?.uid);
+  userIdRef.current = user?.uid;
+
+  // Stable across renders, so the unmount effect below only fires on unmount.
+  const flushSync = useCallback(() => {
+    if (syncTimer.current) {
+      clearTimeout(syncTimer.current);
+      syncTimer.current = null;
+    }
+    const boards = pendingSync.current;
+    pendingSync.current = null;
+    const uid = userIdRef.current;
+    if (boards && uid) syncToSupabase(boards, uid).catch(console.error);
+  }, []);
+
+  const scheduleSync = useCallback((boards: Whiteboard[]) => {
+    pendingSync.current = boards;
+    if (syncTimer.current) clearTimeout(syncTimer.current);
+    syncTimer.current = setTimeout(flushSync, SYNC_DEBOUNCE_MS);
+  }, [flushSync]);
+
+  // Don't lose an in-flight edit when navigating away mid-debounce.
+  useEffect(() => flushSync, [flushSync]);
+
   useEffect(() => {
-    // Load from localStorage immediately for zero-latency
     const local = loadFromStorage();
-    setWhiteboards(local);
+    // Migrate any boards missing zIndex
+    const migrated = local.map(w => ({ ...w, items: migrateItems(w.items) }));
+    setWhiteboards(migrated);
 
     if (!user?.uid) {
       setLoading(false);
       return;
     }
 
-    // Then sync from Supabase
     supabase
       .from('whiteboards')
       .select('*, whiteboard_items(*)')
@@ -113,7 +210,7 @@ export function useWhiteboards() {
             createdAt: w.created_at,
             items: (w.whiteboard_items || [])
               .sort((a: any, b: any) => (a.z_index ?? 0) - (b.z_index ?? 0))
-              .map(mapDbItemToItem)
+              .map((item: any, idx: number) => mapDbItemToItem(item, idx))
               .filter(Boolean) as WhiteboardItem[],
           }));
           setWhiteboards(remote);
@@ -127,11 +224,9 @@ export function useWhiteboards() {
     (updated: Whiteboard[]) => {
       setWhiteboards(updated);
       saveToStorage(updated);
-      if (user?.uid) {
-        syncToSupabase(updated, user.uid).catch(console.error);
-      }
+      if (user?.uid) scheduleSync(updated);
     },
-    [user?.uid]
+    [user?.uid, scheduleSync]
   );
 
   const createWhiteboard = useCallback(

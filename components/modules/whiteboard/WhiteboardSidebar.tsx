@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, CheckSquare, FileText, ChevronDown, ChevronUp } from 'lucide-react';
-import { StickyColor } from './types';
+import {
+  Plus, CheckSquare, FileText, ChevronDown, ChevronUp,
+  MousePointer2, ArrowRight, Square, Circle,
+} from 'lucide-react';
+import { StickyColor, ToolMode } from './types';
 import { taskService } from '../../../services/taskService';
 import { noteService } from '../../../services/noteService';
 import { Task, Note } from '../../../types';
@@ -16,11 +19,20 @@ const STICKY_COLORS: { color: StickyColor; bg: string; border: string }[] = [
   { color: 'purple', bg: 'bg-purple-200', border: 'border-purple-400' },
 ];
 
+const TOOLS: { mode: ToolMode; icon: React.ReactNode; label: string }[] = [
+  { mode: 'select',    icon: <MousePointer2 size={13} />, label: 'Select' },
+  { mode: 'arrow',     icon: <ArrowRight size={13} />,    label: 'Arrow' },
+  { mode: 'rectangle', icon: <Square size={13} />,        label: 'Rect' },
+  { mode: 'ellipse',   icon: <Circle size={13} />,        label: 'Ellipse' },
+];
+
 interface Props {
   onAddSticky: (color: StickyColor) => void;
+  toolMode: ToolMode;
+  onSetToolMode: (mode: ToolMode) => void;
 }
 
-export const WhiteboardSidebar: React.FC<Props> = ({ onAddSticky }) => {
+export const WhiteboardSidebar: React.FC<Props> = ({ onAddSticky, toolMode, onSetToolMode }) => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   const [selectedColor, setSelectedColor] = useState<StickyColor>('yellow');
@@ -34,11 +46,7 @@ export const WhiteboardSidebar: React.FC<Props> = ({ onAddSticky }) => {
     noteService.getNotes().then(setNotes);
   }, []);
 
-  const handleDragStart = (
-    e: React.DragEvent,
-    moduleId: 'tasks' | 'notes',
-    refId: string
-  ) => {
+  const handleDragStart = (e: React.DragEvent, moduleId: 'tasks' | 'notes', refId: string) => {
     e.dataTransfer.setData(
       'application/json',
       JSON.stringify({ type: 'module_ref', moduleId, refId, color: selectedColor })
@@ -48,12 +56,37 @@ export const WhiteboardSidebar: React.FC<Props> = ({ onAddSticky }) => {
 
   return (
     <div className="w-60 shrink-0 border-r border-workspace-border/40 bg-workspace-canvas flex flex-col h-full overflow-hidden">
+
+      {/* Tool selector */}
+      <div className="p-3 border-b border-workspace-border/30 shrink-0">
+        <p className="text-[9px] font-black uppercase tracking-[0.2em] text-workspace-secondary mb-2">
+          Tool
+        </p>
+        <div className="grid grid-cols-4 gap-1">
+          {TOOLS.map(({ mode, icon, label }) => (
+            <button
+              key={mode}
+              onClick={() => onSetToolMode(mode)}
+              title={label}
+              className={`flex flex-col items-center gap-0.5 py-1.5 px-1 rounded-lg text-[8px] font-bold uppercase tracking-wide transition-all ${
+                toolMode === mode
+                  ? 'bg-workspace-accent text-white shadow-sm'
+                  : 'text-workspace-secondary hover:bg-workspace-sidebar hover:text-workspace-text'
+              }`}
+            >
+              {icon}
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Sticky section */}
       <div className="p-4 border-b border-workspace-border/30 shrink-0">
         <p className="text-[9px] font-black uppercase tracking-[0.2em] text-workspace-secondary mb-3">
           New Sticky
         </p>
-        <div className="flex gap-2 mb-3">
+        <div className="flex flex-wrap gap-2 mb-3">
           {STICKY_COLORS.map(({ color, bg, border }) => (
             <button
               key={color}
@@ -99,24 +132,16 @@ export const WhiteboardSidebar: React.FC<Props> = ({ onAddSticky }) => {
                 onDragStart={e => handleDragStart(e, 'tasks', task.id)}
                 className="flex items-center gap-2 p-2 rounded-lg bg-workspace-sidebar/40 border border-workspace-border/20 cursor-grab active:cursor-grabbing hover:border-workspace-accent/40 hover:bg-workspace-sidebar transition-all select-none"
               >
-                <div
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    task.priority === 'high'
-                      ? 'bg-red-500'
-                      : task.priority === 'medium'
-                      ? 'bg-amber-500'
-                      : 'bg-slate-400'
-                  }`}
-                />
+                <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  task.priority === 'high' ? 'bg-red-500' : task.priority === 'medium' ? 'bg-amber-500' : 'bg-slate-400'
+                }`} />
                 <span className="text-[10px] font-medium text-workspace-text truncate flex-1">
                   {task.title}
                 </span>
               </div>
             ))}
             {tasks.length === 0 && (
-              <p className="text-[10px] text-workspace-secondary opacity-40 text-center py-3 font-medium">
-                No active tasks
-              </p>
+              <p className="text-[10px] text-workspace-secondary opacity-40 text-center py-3 font-medium">No active tasks</p>
             )}
           </div>
         )}
@@ -147,16 +172,12 @@ export const WhiteboardSidebar: React.FC<Props> = ({ onAddSticky }) => {
                   {note.title || 'Untitled'}
                 </span>
                 {note.category && (
-                  <span className="text-[9px] text-workspace-secondary opacity-60">
-                    {note.category}
-                  </span>
+                  <span className="text-[9px] text-workspace-secondary opacity-60">{note.category}</span>
                 )}
               </div>
             ))}
             {notes.length === 0 && (
-              <p className="text-[10px] text-workspace-secondary opacity-40 text-center py-3 font-medium">
-                No notes
-              </p>
+              <p className="text-[10px] text-workspace-secondary opacity-40 text-center py-3 font-medium">No notes</p>
             )}
           </div>
         )}

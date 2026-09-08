@@ -32,7 +32,9 @@ const BoardCard: React.FC<BoardCardProps> = ({ board, onOpen, onDelete, onRename
   };
 
   const stickyCount = board.items.filter(i => i.type === 'sticky').length;
-  const refCount = board.items.filter(i => i.type === 'module_ref').length;
+  const refCount    = board.items.filter(i => i.type === 'module_ref').length;
+  const arrowCount  = board.items.filter(i => i.type === 'arrow').length;
+  const shapeCount  = board.items.filter(i => i.type === 'shape').length;
 
   return (
     <div
@@ -52,12 +54,18 @@ const BoardCard: React.FC<BoardCardProps> = ({ board, onOpen, onDelete, onRename
             Empty
           </p>
         ) : (
-          <div className="flex gap-2 items-center">
+          <div className="flex gap-2 items-center flex-wrap justify-center">
             {stickyCount > 0 && (
               <div className="w-8 h-8 bg-yellow-100 border border-yellow-300 rounded-md rotate-[-3deg] shadow-sm" />
             )}
             {refCount > 0 && (
               <div className="w-10 h-7 bg-workspace-panel border border-workspace-border/60 rounded-md shadow-sm" />
+            )}
+            {arrowCount > 0 && (
+              <svg width="28" height="12" className="opacity-40"><line x1="2" y1="6" x2="22" y2="6" stroke="#64748b" strokeWidth="1.5" markerEnd="url(#p)" /><defs><marker id="p" markerWidth="5" markerHeight="5" refX="4" refY="2" orient="auto"><path d="M0,0 L0,4 L5,2 z" fill="#64748b"/></marker></defs></svg>
+            )}
+            {shapeCount > 0 && (
+              <div className="w-9 h-7 rounded border border-slate-300 bg-blue-100/40" />
             )}
           </div>
         )}

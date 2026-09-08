@@ -1,0 +1,9 @@
+-- Add columns required by ArrowItem and ShapeItem types
+ALTER TABLE public.whiteboard_items
+  ADD COLUMN IF NOT EXISTS x1         DOUBLE PRECISION,
+  ADD COLUMN IF NOT EXISTS y1         DOUBLE PRECISION,
+  ADD COLUMN IF NOT EXISTS x2         DOUBLE PRECISION,
+  ADD COLUMN IF NOT EXISTS y2         DOUBLE PRECISION,
+  ADD COLUMN IF NOT EXISTS shape      TEXT,
+  ADD COLUMN IF NOT EXISTS fill_color TEXT,
+  ADD COLUMN IF NOT EXISTS stroke_color TEXT;

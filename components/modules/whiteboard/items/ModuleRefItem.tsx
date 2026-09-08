@@ -9,9 +9,10 @@ interface Props {
   transform: CanvasTransform;
   onUpdate: (updated: ModuleRefItemType) => void;
   onDelete: () => void;
+  onContextMenu: (screenX: number, screenY: number) => void;
 }
 
-export const ModuleRefItem: React.FC<Props> = ({ item, transform, onUpdate, onDelete }) => {
+export const ModuleRefItem: React.FC<Props> = ({ item, transform, onUpdate, onDelete, onContextMenu }) => {
   const [isDragging, setIsDragging] = useState(false);
   const dragOffset = useRef({ x: 0, y: 0 });
   const hasMoved = useRef(false);
@@ -82,6 +83,7 @@ export const ModuleRefItem: React.FC<Props> = ({ item, transform, onUpdate, onDe
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
+      onContextMenu={e => { e.preventDefault(); e.stopPropagation(); onContextMenu(e.clientX, e.clientY); }}
     >
       {/* Delete button */}
       <button
