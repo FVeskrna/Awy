@@ -64,11 +64,13 @@ export const PasswordTool: React.FC = () => {
         navigator.clipboard.writeText(password);
     };
 
+    // Both classes are spelled out rather than derived, so Tailwind's content
+    // scanner can see them. A name built at runtime gets purged from the build.
     const strength = React.useMemo(() => {
-        if (length < 8) return { label: 'Weak', color: 'text-red-500', pct: 25 };
-        if (length < 12) return { label: 'Medium', color: 'text-yellow-500', pct: 50 };
-        if (length < 16) return { label: 'Strong', color: 'text-emerald-500', pct: 75 };
-        return { label: 'Secure', color: 'text-blue-500', pct: 100 };
+        if (length < 8) return { label: 'Weak', color: 'text-red-500', bar: 'bg-red-500', pct: 25 };
+        if (length < 12) return { label: 'Medium', color: 'text-yellow-500', bar: 'bg-yellow-500', pct: 50 };
+        if (length < 16) return { label: 'Strong', color: 'text-emerald-500', bar: 'bg-emerald-500', pct: 75 };
+        return { label: 'Secure', color: 'text-blue-500', bar: 'bg-blue-500', pct: 100 };
     }, [length]);
 
     return (
@@ -79,7 +81,7 @@ export const PasswordTool: React.FC = () => {
 
                     {/* Display */}
                     <div className="bg-white border border-workspace-border rounded-2xl p-6 shadow-sm flex items-center gap-4 relative overflow-hidden group">
-                        <div className={`absolute top-0 left-0 bottom-0 w-1 transition-all ${strength.color.replace('text-', 'bg-')}`} />
+                        <div className={`absolute top-0 left-0 bottom-0 w-1 transition-all ${strength.bar}`} />
                         <div className="flex-1 min-w-0">
                             <input
                                 type={isVisible ? "text" : "password"}
