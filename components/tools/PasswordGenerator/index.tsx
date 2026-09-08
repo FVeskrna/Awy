@@ -11,6 +11,21 @@ const CHARS = {
     symbols: '!@#$%^&*()_+~`|}{[]\:;?><,./-='
 };
 
+// Math.random() is a non-cryptographic PRNG (xorshift128+ in V8) whose internal state can be
+// recovered from its output, which would make generated passwords predictable. Draw from the
+// CSPRNG instead. Plain `% max` would bias toward the start of the character set, so values
+// landing in the final partial bucket are rejected and redrawn.
+function randomIndex(max: number): number {
+    const limit = Math.floor(0x100000000 / max) * max;
+    const buf = new Uint32Array(1);
+    let value: number;
+    do {
+        crypto.getRandomValues(buf);
+        value = buf[0];
+    } while (value >= limit);
+    return value % max;
+}
+
 export const PasswordTool: React.FC = () => {
     const tool = toolRegistry.find(t => t.id === 'password')!;
     const [length, setLength] = usePersistentState('pass_len', 16);
@@ -21,7 +36,7 @@ export const PasswordTool: React.FC = () => {
     const [password, setPassword] = useState('');
     const [isVisible, setIsVisible] = useState(true);
 
-    const generate = () => {
+    const generate = React.useCallback(() => {
         let set = '';
         if (useUpper) set += CHARS.upper;
         if (useLower) set += CHARS.lower;
@@ -35,15 +50,15 @@ export const PasswordTool: React.FC = () => {
 
         let result = '';
         for (let i = 0; i < length; i++) {
-            result += set.charAt(Math.floor(Math.random() * set.length));
+            result += set.charAt(randomIndex(set.length));
         }
         setPassword(result);
-    };
+    }, [length, useUpper, useLower, useNums, useSymbols]);
 
-    // Auto-generate on first load
+    // Generate on mount, and again whenever the configuration changes
     React.useEffect(() => {
-        if (!password) generate();
-    }, [password]); // Trigger once
+        generate();
+    }, [generate]);
 
     const copy = () => {
         navigator.clipboard.writeText(password);
