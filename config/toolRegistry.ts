@@ -2,7 +2,7 @@ import React, { LazyExoticComponent, FC } from 'react';
 import {
     Code, FileCode, Clock, Table,
     Binary, Fingerprint, Link, ShieldCheck, Type,
-    Pilcrow, Palette, Key, Hash
+    Pilcrow, Palette, Key, Hash, ImageDown, Unlock
 } from 'lucide-react';
 
 export interface ToolDefinition {
@@ -146,5 +146,19 @@ export const toolRegistry: ToolDefinition[] = [
         icon: React.lazy(() => import('lucide-react').then(m => ({ default: m.Image }))),
         description: 'Add captions to images',
         component: React.lazy(() => import('../components/tools/MemeMaker').then(module => ({ default: module.MemeMaker })))
+    },
+    {
+        id: 'pdftoimage',
+        name: 'PDF to Image',
+        icon: ImageDown,
+        description: 'Convert PDF pages to PNG or JPG',
+        component: React.lazy(() => import('../components/tools/PdfToImage').then(module => ({ default: module.PdfToImage })))
+    },
+    {
+        id: 'pdfunlock',
+        name: 'PDF Unlock',
+        icon: Unlock,
+        description: 'Remove owner restrictions from PDFs',
+        component: React.lazy(() => import('../components/tools/PdfUnlock').then(module => ({ default: module.PdfUnlock })))
     },
 ];
