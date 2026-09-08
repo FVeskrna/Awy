@@ -17,6 +17,9 @@ export default defineConfig(({ mode }) => {
         // Deploys force-push dist/ to gh-pages, so a stale service worker would
         // pin users to an old build. autoUpdate swaps it on the next load.
         registerType: 'autoUpdate',
+        // Registration is done by hand in pwa.ts so an always-open window still
+        // polls for new builds; the injected script only checks on window load.
+        injectRegister: null,
         includeAssets: ['apple-touch-icon.png', 'favicon-32x32.png'],
         manifest: {
           name: 'AWY - Always With You',
