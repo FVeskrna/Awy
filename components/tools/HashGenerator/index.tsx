@@ -68,7 +68,7 @@ export const HashTool: React.FC = () => {
                         {hashes.length > 0 ? (
                             hashes.map((hash) => (
                                 <div key={hash.label} className="group relative">
-                                    <div className="absolute top-0 right-0 p-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <div className="absolute top-0 right-0 p-2 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 transition-opacity">
                                         <button
                                             onClick={() => copy(hash.value)}
                                             className="p-1.5 bg-workspace-sidebar hover:bg-white text-workspace-secondary hover:text-workspace-accent rounded-lg border border-transparent hover:border-workspace-border transition-all"

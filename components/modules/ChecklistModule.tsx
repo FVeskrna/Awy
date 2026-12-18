@@ -106,7 +106,7 @@ export const ChecklistApp: React.FC = () => {
                 }} className={`p-3 rounded-xl transition-all ${habit.completedToday ? 'bg-workspace-accent text-white scale-110 shadow-lg shadow-workspace-accent/20' : 'bg-workspace-sidebar border border-workspace-border text-workspace-secondary hover:text-workspace-accent'}`}><CheckCircle2 size={24} /></button>
                 <div className="flex-1 min-w-0"><h3 className={`font-black text-lg truncate uppercase tracking-tight ${habit.completedToday ? 'text-workspace-secondary line-through' : 'text-workspace-text'}`}>{habit.name}</h3><span className="text-orange-500 text-[10px] font-black uppercase tracking-widest flex items-center gap-1 mt-1"><Flame size={14} fill="currentColor" /> {habit.streak} Day Streak</span></div>
               </div>
-              <button onClick={() => save(data.items.filter(h => h.id !== habit.id))} className="p-2 opacity-0 group-hover:opacity-100 text-workspace-secondary hover:text-red-500 transition-all hover:bg-red-50 rounded-lg"><X size={16} /></button>
+              <button onClick={() => save(data.items.filter(h => h.id !== habit.id))} className="p-2 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 text-workspace-secondary hover:text-red-500 transition-all hover:bg-red-50 rounded-lg"><X size={16} /></button>
             </div>
           ))}
           {data.items.length === 0 && (

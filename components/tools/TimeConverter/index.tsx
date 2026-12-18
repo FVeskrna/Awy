@@ -58,7 +58,7 @@ export const TimeTool: React.FC = () => {
                                     </div>
                                     <button
                                         onClick={() => copy(res.value.toString())}
-                                        className="p-2.5 bg-white border border-workspace-border rounded-lg text-workspace-accent opacity-0 group-hover:opacity-100 transition-all"
+                                        className="p-2.5 bg-white border border-workspace-border rounded-lg text-workspace-accent [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 transition-all"
                                     >
                                         <Copy size={16} />
                                     </button>

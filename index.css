@@ -6,6 +6,11 @@
 @tailwind utilities;
 
 /* Moved out of the inline <style> in index.html when Tailwind became a build step */
+html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+}
+
 body {
     background-color: #FFFFFF;
     color: #191E23;
@@ -103,6 +108,55 @@ body {
 
 .bottom-safe {
     bottom: env(safe-area-inset-bottom);
+}
+
+/* Used throughout the app for horizontally scrolling rows; it was never defined. */
+.no-scrollbar {
+    scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+/* --- Touch & small-screen baseline --- */
+
+/* Fire clicks immediately (no double-tap-zoom wait) and stop long-press selecting control labels. */
+button,
+a,
+[role="button"],
+[role="tab"],
+summary,
+label {
+    touch-action: manipulation;
+}
+
+button,
+[role="button"],
+[role="tab"] {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+/* iOS zooms into any field under 16px and never zooms back out. Raise small fields to 16px,
+   but leave fields that already ask for something larger (titles, capture boxes) alone. */
+@media (pointer: coarse) {
+    :is(input, textarea, select):not(.text-lg, .text-xl, .text-2xl, .text-3xl, [class*="text-[17px]"], [class*="text-[18px]"], [class*="text-[19px]"], [class*="text-[2"], [class*="text-[3"]) {
+        font-size: 16px !important;
+    }
+}
+
+/* Desktop micro-labels (7-10px) are unreadable on a phone: raise them to a legible floor. */
+@media (max-width: 767px) {
+    .text-\[7px\],
+    .text-\[8px\],
+    .text-\[9px\] {
+        font-size: 11px;
+    }
+
+    .text-\[10px\] {
+        font-size: 12px;
+    }
 }
 
 @media print {

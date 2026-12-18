@@ -75,7 +75,7 @@ export const UuidTool: React.FC = () => {
                                         <span className="text-workspace-text">{uuid}</span>
                                         <button
                                             onClick={() => navigator.clipboard.writeText(uuid)}
-                                            className="opacity-0 group-hover:opacity-100 p-1.5 text-workspace-secondary hover:text-workspace-accent hover:bg-white rounded-md transition-all"
+                                            className="[@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 p-1.5 text-workspace-secondary hover:text-workspace-accent hover:bg-white rounded-md transition-all"
                                             title="Copy"
                                         >
                                             <Copy size={14} />

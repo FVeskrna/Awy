@@ -10,9 +10,13 @@ import { AppGrid } from './components/AppGrid';
 import { globalCommandRegistry } from './services/globalCommandRegistry';
 import { DeviceProvider } from './context/DeviceContext';
 import { LayoutSwitcher } from './components/LayoutSwitcher';
+import { useDevice } from './hooks/useDevice';
+import { TodayScreen } from './components/mobile/TodayScreen';
+import { AllAppsScreen } from './components/mobile/AllAppsScreen';
 
 const Shell: React.FC = () => {
   const { user, signOutUser } = useAuth();
+  const { isMobile } = useDevice();
   const [activeView, setActiveView] = useState<ViewState>('dashboard');
 
   const installedModuleIds = ['tasks', 'checklist', 'mentalload', 'deepwork', 'notes', 'meeting', 'fridge', 'toolbox', 'music', 'health', 'asset', 'whiteboard'];
@@ -24,7 +28,7 @@ const Shell: React.FC = () => {
       const fullHash = window.location.hash.replace('#', '');
       const [viewId] = fullHash.split('?');
 
-      if (viewId && (viewId === 'dashboard' || viewId === 'profile' || getModule(viewId))) {
+      if (viewId && (viewId === 'dashboard' || viewId === 'profile' || viewId === 'apps' || getModule(viewId))) {
         setActiveView(viewId);
       } else if (!viewId) {
         // Force dashboard hash if no hash is present for explicit landing page
@@ -54,7 +58,8 @@ const Shell: React.FC = () => {
 
   const renderContent = () => {
     if (activeView === 'dashboard') {
-      return <HomeApp />;
+      // Phones get a single "what matters now" screen instead of the widget grid.
+      return isMobile ? <TodayScreen /> : <HomeApp />;
     }
 
     if (activeView === 'profile') {
@@ -62,7 +67,7 @@ const Shell: React.FC = () => {
     }
 
     if (activeView === 'apps') {
-      return <AppGrid onNavigate={handleNavigation} />;
+      return isMobile ? <AllAppsScreen /> : <AppGrid onNavigate={handleNavigation} />;
     }
 
     const module = getModule(activeView);

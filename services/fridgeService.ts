@@ -77,6 +77,29 @@ export const fridgeService = {
     if (error) console.error('Error saving snippets:', error);
   },
 
+  /** Upsert a single snippet without touching the others (saveAll prunes anything not in its list). */
+  async saveOne(snippet: Snippet): Promise<boolean> {
+    const { data: { session } } = await supabase.auth.getSession();
+    const userId = session?.user?.id;
+    if (!userId) return false;
+
+    const { error } = await supabase.from('snippets').upsert({
+      id: snippet.id,
+      user_id: userId,
+      title: snippet.title,
+      content: snippet.content,
+      language: snippet.language,
+      tag: snippet.tag,
+      updated_at: snippet.updatedAt,
+      is_pinned: snippet.isPinned ?? false,
+    });
+    if (error) {
+      console.error('Error saving snippet:', error);
+      return false;
+    }
+    return true;
+  },
+
   createSnippet(title: string, content: string, language: string, tag: string): Snippet {
     return {
       id: Math.random().toString(36).substring(2, 9),

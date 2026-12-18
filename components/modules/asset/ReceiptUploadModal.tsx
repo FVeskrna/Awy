@@ -4,7 +4,7 @@ import { createWorker } from 'tesseract.js';
 import { supabase } from '../../../lib/supabase';
 import { assetService } from '../../../services/assetService';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
-import { Drawer } from 'vaul';
+import { BottomSheet } from '../../ui/BottomSheet';
 import { useDevice } from '../../../hooks/useDevice';
 
 interface ReceiptUploadModalProps {
@@ -188,7 +188,7 @@ export const ReceiptUploadModal: React.FC<ReceiptUploadModalProps> = ({ isOpen, 
                             <img src={imagePreview} alt="Receipt Preview" className="w-full h-full object-contain p-4" />
                             <button
                                 onClick={() => { setImageFile(null); setImagePreview(null); }}
-                                className="absolute top-4 right-4 p-2.5 bg-white shadow-lg hover:bg-red-50 hover:text-red-500 rounded-xl text-workspace-text transition-all opacity-0 group-hover:opacity-100 border border-workspace-border"
+                                className="absolute top-4 right-4 p-2.5 bg-white shadow-lg hover:bg-red-50 hover:text-red-500 rounded-xl text-workspace-text transition-all [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 border border-workspace-border"
                             >
                                 <X size={16} />
                             </button>
@@ -345,17 +345,11 @@ export const ReceiptUploadModal: React.FC<ReceiptUploadModalProps> = ({ isOpen, 
 
     if (isMobile) {
         return (
-            <Drawer.Root open={isOpen} onOpenChange={(open) => !open && onClose()} shouldScaleBackground>
-                <Drawer.Portal>
-                    <Drawer.Overlay className="fixed inset-0 bg-black/40 z-50 catch-interaction" />
-                    <Drawer.Content className="bg-white flex flex-col rounded-t-[10px] h-[92%] mt-24 fixed bottom-0 left-0 right-0 z-50 outline-none">
-                        <div className="mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-zinc-300 my-4" />
-                        <div className="flex-1 overflow-hidden flex flex-col">
-                            {renderContent()}
-                        </div>
-                    </Drawer.Content>
-                </Drawer.Portal>
-            </Drawer.Root>
+            <BottomSheet open={isOpen} onOpenChange={(open) => !open && onClose()} label="Add receipt" className="h-[92dvh]">
+                <div className="flex-1 overflow-hidden flex flex-col">
+                    {renderContent()}
+                </div>
+            </BottomSheet>
         );
     }
 

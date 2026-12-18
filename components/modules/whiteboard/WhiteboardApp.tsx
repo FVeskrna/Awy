@@ -104,7 +104,7 @@ const BoardCard: React.FC<BoardCardProps> = ({ board, onOpen, onDelete, onRename
                 : `${board.items.length} item${board.items.length !== 1 ? 's' : ''}`}
             </p>
           </div>
-          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+          <div className="flex gap-1 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
             <button
               onClick={startEdit}
               className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-workspace-sidebar text-workspace-secondary hover:text-workspace-text transition-colors"

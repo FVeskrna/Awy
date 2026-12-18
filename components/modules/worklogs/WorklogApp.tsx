@@ -301,7 +301,7 @@ export const WorklogApp: React.FC = () => {
                 </div>
 
                 {!editingId && (
-                  <div className="flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex flex-col gap-2 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 transition-opacity">
                     <button onClick={() => handleCopy(log)} className="p-2 bg-white border border-workspace-border rounded-lg text-workspace-secondary hover:text-workspace-accent transition-all">
                       {copiedId === log.id ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
                     </button>

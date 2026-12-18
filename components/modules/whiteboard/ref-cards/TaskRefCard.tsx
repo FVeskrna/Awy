@@ -99,7 +99,7 @@ export const TaskRefCard: React.FC<Props> = ({ refId, onClick, color }) => {
           </span>
           <ArrowUpRight
             size={10}
-            className="text-workspace-secondary opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mt-0.5"
+            className="text-workspace-secondary [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mt-0.5"
           />
         </div>
 

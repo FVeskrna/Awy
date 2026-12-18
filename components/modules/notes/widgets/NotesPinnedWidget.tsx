@@ -28,7 +28,7 @@ export const NotesPinnedWidget: React.FC<{ isEditMode: boolean }> = ({ isEditMod
         >
           <div className="flex justify-between items-start mb-1">
             <h4 className="text-[11px] font-bold text-workspace-text truncate pr-4">{note.title}</h4>
-            <ArrowUpRight size={10} className="text-workspace-secondary opacity-0 group-hover:opacity-100 transition-opacity" />
+            <ArrowUpRight size={10} className="text-workspace-secondary [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
           <p className="text-[10px] text-workspace-secondary line-clamp-2 leading-tight opacity-70">{note.content}</p>
         </button>

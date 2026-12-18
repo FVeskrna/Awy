@@ -87,7 +87,7 @@ export const ModuleRefItem: React.FC<Props> = ({ item, transform, onUpdate, onDe
     >
       {/* Delete button */}
       <button
-        className="absolute -top-2 -right-2 z-10 w-5 h-5 bg-workspace-panel border border-workspace-border/60 rounded-full flex items-center justify-center text-workspace-secondary hover:text-red-500 hover:border-red-300 transition-all shadow-sm opacity-0 group-hover:opacity-100"
+        className="absolute -top-2 -right-2 z-10 w-5 h-5 bg-workspace-panel border border-workspace-border/60 rounded-full flex items-center justify-center text-workspace-secondary hover:text-red-500 hover:border-red-300 transition-all shadow-sm [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100"
         onPointerDown={e => e.stopPropagation()}
         onClick={e => {
           e.stopPropagation();

@@ -391,7 +391,7 @@ export const MeetingNavigatorApp: React.FC = () => {
                             )}
                             <button
                               onClick={() => persistLocations(locations.filter(l => l.id !== loc.id))}
-                              className="p-1.5 opacity-0 group-hover:opacity-100 text-workspace-secondary hover:text-red-500 transition-all hover:bg-red-50 rounded"
+                              className="p-1.5 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 text-workspace-secondary hover:text-red-500 transition-all hover:bg-red-50 rounded"
                             >
                               <Trash2 size={12} />
                             </button>

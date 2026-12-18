@@ -212,7 +212,7 @@ export const FridgeApp: React.FC = () => {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     onClick={(e) => handleTogglePin(s.id, e)}
-                    className={`p-2 rounded-lg transition-all ${s.isPinned ? 'text-workspace-accent bg-workspace-selection' : 'text-workspace-secondary opacity-0 group-hover:opacity-100 hover:bg-workspace-sidebar'}`}
+                    className={`p-2 rounded-lg transition-all ${s.isPinned ? 'text-workspace-accent bg-workspace-selection' : 'text-workspace-secondary [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 hover:bg-workspace-sidebar'}`}
                     title={s.isPinned ? 'Unpin' : 'Pin to top'}
                   >
                     <Pin size={14} fill={s.isPinned ? 'currentColor' : 'none'} />
@@ -234,7 +234,7 @@ export const FridgeApp: React.FC = () => {
                 </div>
                 <button
                   onClick={(e) => handleDelete(s.id, e)}
-                  className="p-2 text-red-400 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 rounded-lg"
+                  className="p-2 text-red-400 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 rounded-lg"
                 >
                   <Trash2 size={14} />
                 </button>
