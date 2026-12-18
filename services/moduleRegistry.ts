@@ -1,7 +1,7 @@
 import {
   CheckSquare, Music, Grid, Wrench, Brain,
   Activity, ListTodo, Zap, IceCream, Globe, Camera, Layers,
-  Plus, Play, LayoutTemplate
+  Plus, Play, LayoutTemplate, Gift
 } from 'lucide-react';
 import React from 'react';
 import { ModuleManifest } from '../types';
@@ -18,6 +18,7 @@ import { MeetingNavigatorWidget, MeetingNavigatorApp } from '../components/modul
 import { AssetWidget, AssetApp } from '../components/modules/AssetModule';
 import { WorklogStreamWidget, WorklogApp as WorklogStreamApp } from '../components/modules/worklogs';
 import { WhiteboardApp, WhiteboardWidget } from '../components/modules/whiteboard';
+import { GiftsApp, GiftsWidget } from '../components/modules/gifts';
 import { TaskRefCard } from '../components/modules/whiteboard/ref-cards/TaskRefCard';
 import { NoteRefCard } from '../components/modules/whiteboard/ref-cards/NoteRefCard';
 
@@ -141,6 +142,15 @@ export const MODULES: Record<string, ModuleManifest> = {
     description: 'Visual infinite canvas for ideas',
     AppComponent: WhiteboardApp,
     WidgetComponent: WhiteboardWidget,
+  },
+  gifts: {
+    id: 'gifts',
+    name: 'Gift Ideas',
+    icon: Gift,
+    description: 'Gift ideas for the people you buy for',
+    AppComponent: GiftsApp,
+    WidgetComponent: GiftsWidget,
+    quickAction: { label: 'New Gift Idea', hash: '#gifts?action=create', icon: Plus },
   },
 };
 

@@ -13,7 +13,7 @@ The app adapts between desktop and mobile — on a phone you navigate from a bar
 
 ---
 
-## The 13 Modules
+## The 14 Modules
 
 | Module | What it does |
 |---|---|
@@ -30,6 +30,7 @@ The app adapts between desktop and mobile — on a phone you navigate from a bar
 | **Smart Asset** | Warranty and receipt tracker. Upload receipts (with OCR scanning), track purchase dates and warranty expiry. |
 | **Worklog Stream** | Manual work log. Enter what you worked on and for how long — formatted for Jira time tracking. |
 | **Whiteboard** | Infinite visual canvas. Place freeform sticky notes (8 colours, resizable) and pin live references to Tasks and Notes as interactive cards. Multiple boards supported. |
+| **Gift Ideas** | One list per person you buy for. Add gift ideas with a short description, link and price; see each person's total. |
 
 ---
 
@@ -109,6 +110,7 @@ Hash-based routing — no page reloads, works on GitHub Pages without a server.
 #toolbox?tool=json  Open specific tool directly
 #tasks?action=create  Open create modal directly
 #whiteboard         Whiteboard board list
+#gifts              Gift Ideas (?action=create focuses the add form, ?person=<id> opens a person)
 ```
 
 #### Layout — Desktop vs Mobile
@@ -225,6 +227,15 @@ ModuleRefItem {
   id, type: 'module_ref', x, y,
   moduleId ('tasks' | 'notes'), refId, color?
 }
+
+GiftRecipient {
+  id, name, createdAt
+  ideas: GiftIdea[]
+}
+
+GiftIdea {
+  id, description, link, price (number | null), currency, createdAt
+}
 ```
 
 ---
@@ -249,6 +260,8 @@ ModuleRefItem {
 | `system_checks` | Health monitor endpoints |
 | `whiteboards` | Whiteboard board definitions |
 | `whiteboard_items` | Canvas items (stickies and module refs) |
+| `gift_recipients` | People in Gift Ideas |
+| `gift_ideas` | Gift ideas per person (description, link, price, currency) |
 
 **Storage**
 - Bucket: `receipts` — uploaded receipt images and PDFs
@@ -282,6 +295,8 @@ Provider: Supabase (Google OAuth + Email/Password)
 | `awy_task_categories` | Custom task categories |
 | `awy_active_day_logs_<DATE>` | Daily worklog cache |
 | `awy_whiteboards` | Whiteboard boards + items backup |
+| `awy_gift_ideas` | Gift Ideas people + ideas backup |
+| `awy_gift_currency` | Last currency used in Gift Ideas |
 | `auth_login_timestamp` | Session age tracking |
 
 ---
@@ -316,7 +331,7 @@ Base:    /Awy/  (vite.config.ts → base: '/Awy/')
 | Category | Count |
 |---|---|
 | Source files (.ts / .tsx) | ~115 |
-| Modules | 13 |
+| Modules | 14 |
 | Lazy-loaded tools | 19 |
 | Services | 16 |
 | Components | ~50 |
