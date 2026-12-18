@@ -72,7 +72,7 @@ export const ColorTool: React.FC = () => {
                                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                                 />
                             </div>
-                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 transition-opacity">
                                 <span className="bg-black/50 text-white text-xs font-bold px-2 py-1 rounded backdrop-blur-md">Change</span>
                             </div>
                         </div>

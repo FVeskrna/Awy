@@ -2,6 +2,10 @@ import typography from '@tailwindcss/typography';
 
 /** @type {import('tailwindcss').Config} */
 export default {
+  // Gate hover: styles behind (hover: hover) so taps on phones don't leave stuck hover states.
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   content: [
     './index.html',
     './index.tsx',

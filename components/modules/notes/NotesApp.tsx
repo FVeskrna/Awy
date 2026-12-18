@@ -14,6 +14,8 @@ import { useAuth } from '../../../services/authContext';
 import { ModuleHeader } from '../../ModuleHeader';
 import { MarkdownEditor } from '../../notes/MarkdownEditor';
 import { useDebounce } from '../../../hooks/useDebounce';
+import { useDevice } from '../../../hooks/useDevice';
+import { NoteListMobile, NoteEditorMobile } from './NotesMobile';
 
 const NoteCard: React.FC<{
   note: Note;
@@ -24,7 +26,7 @@ const NoteCard: React.FC<{
   handleDeleteNote: (id: string, e: React.MouseEvent) => void;
 }> = ({ note, folders, notes, persistNotes, handleOpenModal, handleDeleteNote }) => (
   <div onClick={() => handleOpenModal(note)} className="group workspace-card p-6 rounded-2xl flex flex-col h-72 cursor-pointer transition-all duration-300 relative bg-white">
-    <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5">
+    <div className="absolute top-4 right-4 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5">
       <button
         onClick={(e) => { e.stopPropagation(); persistNotes(notes.map(n => n.id === note.id ? { ...n, isPinned: !n.isPinned } : n)); }}
         className={`p-1.5 rounded-lg transition-all ${note.isPinned ? 'text-workspace-accent bg-workspace-selection opacity-100' : 'text-workspace-secondary hover:bg-workspace-sidebar'}`}
@@ -43,12 +45,13 @@ const NoteCard: React.FC<{
       <div className="flex items-center gap-1.5 font-bold tracking-[0.1em]"><Hash size={12} className="text-workspace-accent opacity-70" />{note.category}</div>
       <div className="flex items-center gap-1.5"><Clock size={12} />{new Date(note.createdAt).toLocaleDateString()}</div>
     </div>
-    <button onClick={(e) => handleDeleteNote(note.id, e)} className="absolute bottom-4 right-4 p-2 text-red-400 opacity-0 group-hover:opacity-100 hover:bg-red-50 rounded-lg transition-all"><X size={14} /></button>
+    <button onClick={(e) => handleDeleteNote(note.id, e)} className="absolute bottom-4 right-4 p-2 text-red-400 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 hover:bg-red-50 rounded-lg transition-all"><X size={14} /></button>
   </div>
 );
 
 export const NotesApp: React.FC = () => {
   const { user } = useAuth();
+  const { isMobile } = useDevice();
   const [notes, setNotes] = useState<Note[]>([]);
   const [folders, setFolders] = useState<FolderType[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string>('all');
@@ -148,30 +151,40 @@ export const NotesApp: React.FC = () => {
     return draftIdRef.current;
   };
 
+  const saveDraft = async (title: string, content: string, category: string) => {
+    setSyncStatus('syncing');
+    const noteToSave: Note = {
+      id: getActiveNoteId(),
+      title: title || 'Untitled Note',
+      content,
+      category,
+      isPinned: editingNote ? editingNote.isPinned : false,
+      createdAt: editingNote ? editingNote.createdAt : new Date().toISOString(),
+    };
+    if (user?.uid) await noteService.saveNote(noteToSave, user.uid);
+    setNotes(prev => {
+      const exists = prev.find(n => n.id === noteToSave.id);
+      if (exists) return prev.map(n => n.id === noteToSave.id ? noteToSave : n);
+      return [noteToSave, ...prev];
+    });
+    setSyncStatus('synced');
+  };
+
   useEffect(() => {
     if (!isModalOpen || (!formTitle && !formContent)) return;
     if (syncStatus === 'synced') return;
-    const save = async () => {
-      setSyncStatus('syncing');
-      const noteId = getActiveNoteId();
-      const noteToSave: Note = {
-        id: noteId,
-        title: debouncedTitle || 'Untitled Note',
-        content: debouncedContent,
-        category: debouncedCategory,
-        isPinned: editingNote ? editingNote.isPinned : false,
-        createdAt: editingNote ? editingNote.createdAt : new Date().toISOString(),
-      };
-      if (user?.uid) await noteService.saveNote(noteToSave, user.uid);
-      setNotes(prev => {
-        const exists = prev.find(n => n.id === noteToSave.id);
-        if (exists) return prev.map(n => n.id === noteToSave.id ? noteToSave : n);
-        return [noteToSave, ...prev];
-      });
-      setSyncStatus('synced');
-    };
-    save();
+    saveDraft(debouncedTitle, debouncedContent, debouncedCategory);
   }, [debouncedTitle, debouncedContent, debouncedCategory, isModalOpen, user]);
+
+  // Autosave waits 2s after typing stops and is skipped once the editor is closed, so closing
+  // sooner used to drop the last edits. Save whatever is pending before closing.
+  const closeEditor = () => {
+    if (syncStatus === 'unsaved' && (formTitle || formContent)) {
+      saveDraft(formTitle, formContent, formCategory);
+    }
+    setIsModalOpen(false);
+    setIsZenMode(false);
+  };
 
   const handleOpenModal = (note?: Note, initialContent: string = '') => {
     draftIdRef.current = null;
@@ -228,6 +241,87 @@ export const NotesApp: React.FC = () => {
       persistNotes(notes.filter(n => n.id !== id));
     }
   };
+
+  const folderModal = (
+    <>
+      {isFolderModalOpen && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-md animate-in fade-in duration-200" onClick={() => setIsFolderModalOpen(false)}>
+          <div className="w-full max-w-md bg-white border border-workspace-border rounded-[28px] p-8 shadow-2xl animate-in zoom-in-95" onClick={e => e.stopPropagation()}>
+            <h2 className="text-[10px] font-black uppercase tracking-[0.2em] mb-6 text-workspace-secondary">Create Segment</h2>
+            <input autoFocus value={newFolderName} onChange={e => setNewFolderName(e.target.value)} placeholder="Folder name..." className="w-full px-5 py-4 bg-workspace-sidebar border border-workspace-border/40 rounded-2xl text-base font-bold outline-none mb-8 focus:border-workspace-accent focus:bg-white transition-all shadow-sm" />
+            <div className="flex gap-4"><button onClick={() => setIsFolderModalOpen(false)} className="flex-1 py-4 text-[11px] font-black uppercase tracking-widest text-workspace-secondary hover:text-red-500 transition-colors">Discard</button><button onClick={handleCreateFolder} className="flex-1 py-4 bg-workspace-accent text-white rounded-2xl text-[11px] font-black uppercase tracking-widest hover:brightness-110 transition-all shadow-xl shadow-workspace-accent/10 flex items-center justify-center gap-2"><Check size={16} strokeWidth={3} /> Create</button></div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  if (isMobile) {
+    const noteCount = filteredNotes.pinned.length + filteredNotes.rest.length;
+    const folderName = folders.find(f => f.id === activeFolderId)?.name ?? activeFolderId;
+
+    const togglePin = () => {
+      if (!editingNote || !user?.uid) return;
+      const updated: Note = { ...editingNote, title: formTitle || 'Untitled Note', content: formContent, category: formCategory, isPinned: !editingNote.isPinned };
+      setEditingNote(updated);
+      setNotes(prev => prev.map(n => (n.id === updated.id ? updated : n)));
+      noteService.saveNote(updated, user.uid);
+    };
+
+    return (
+      <div className="flex flex-col h-full bg-workspace-canvas">
+        <ModuleHeader
+          title={activeFolderId === 'all' ? 'Notes' : folderName}
+          subtitle={`${noteCount} ${noteCount === 1 ? 'note' : 'notes'}`}
+          icon={Grid}
+          actionButton={
+            <button onClick={() => handleOpenModal()} aria-label="New note" className="w-11 h-11 rounded-full bg-workspace-accent text-white flex items-center justify-center active:scale-95 transition-transform">
+              <Plus size={22} strokeWidth={2.6} />
+            </button>
+          }
+        >
+          <label className="flex items-center gap-2 h-11 w-[calc(100vw-32px)] px-4 rounded-xl bg-[#F1F2F4]">
+            <Search size={18} className="text-[#5C6169] shrink-0" />
+            <span className="sr-only">Search notes</span>
+            <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search notes" inputMode="search" enterKeyHint="search" className="flex-1 min-w-0 bg-transparent outline-none text-base" />
+            {searchQuery && <button onClick={() => setSearchQuery('')} aria-label="Clear search" className="text-[#8A8F96]"><X size={18} /></button>}
+          </label>
+        </ModuleHeader>
+        <NoteListMobile
+          pinned={filteredNotes.pinned}
+          rest={filteredNotes.rest}
+          folders={folders}
+          activeFolderId={activeFolderId}
+          hasSearch={!!searchQuery}
+          onFolder={setActiveFolderId}
+          onAddFolder={() => setIsFolderModalOpen(true)}
+          onOpen={note => handleOpenModal(note)}
+        />
+        {isModalOpen && (
+          <NoteEditorMobile
+            isNew={!editingNote}
+            title={formTitle}
+            content={formContent}
+            category={formCategory}
+            folders={folders}
+            isPinned={!!editingNote?.isPinned}
+            syncStatus={syncStatus}
+            onTitle={v => { setFormTitle(v); setSyncStatus('unsaved'); }}
+            onContent={v => { setFormContent(v); setSyncStatus('unsaved'); }}
+            onCategory={v => { setFormCategory(v); setSyncStatus('unsaved'); }}
+            onTogglePin={editingNote ? togglePin : undefined}
+            onDelete={editingNote ? () => {
+              if (!confirm('Delete this note permanently?')) return;
+              setIsModalOpen(false);
+              persistNotes(notes.filter(n => n.id !== editingNote.id));
+            } : undefined}
+            onClose={closeEditor}
+          />
+        )}
+        {folderModal}
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-full bg-workspace-canvas overflow-hidden animate-in fade-in duration-500">
@@ -363,7 +457,7 @@ export const NotesApp: React.FC = () => {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-0 md:p-6 bg-slate-900/40 backdrop-blur-md animate-in fade-in duration-300 print:bg-white print:p-0 print:static" onClick={() => setIsModalOpen(false)}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-0 md:p-6 bg-slate-900/40 backdrop-blur-md animate-in fade-in duration-300 print:bg-white print:p-0 print:static" onClick={closeEditor}>
           <div className={`w-full bg-white border border-workspace-border rounded-none md:rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300 ${isZenMode ? 'fixed inset-0 z-[200] rounded-none border-none' : 'h-full md:h-[90vh] w-[90vw] max-w-none'} print:h-auto print:border-none print:shadow-none print:max-w-none print:w-full print:overflow-visible`} onClick={e => e.stopPropagation()}>
             <div className={`h-[60px] md:h-[80px] border-b border-workspace-border/30 px-6 md:px-10 flex items-center justify-between bg-workspace-sidebar/30 shrink-0 print:hidden transition-all duration-300 ${isZenMode ? '-mt-[80px] opacity-0 pointer-events-none' : ''}`}>
               <div>
@@ -374,7 +468,7 @@ export const NotesApp: React.FC = () => {
                 <button onClick={() => setIsZenMode(!isZenMode)} className="p-2 md:p-3 bg-white hover:bg-workspace-selection rounded-xl md:rounded-2xl transition-all border border-workspace-border/50 text-workspace-secondary" title="Zen Mode (Ctrl+Z)">{isZenMode ? <Minimize2 size={18} /> : <Maximize2 size={18} />}</button>
                 <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className={`p-2 md:p-3 bg-white hover:bg-workspace-selection rounded-xl md:rounded-2xl transition-all border border-workspace-border/50 ${isSidebarOpen ? 'text-workspace-accent bg-workspace-selection' : 'text-workspace-secondary'}`} title="Toggle Properties"><Sidebar size={18} /></button>
                 <button onClick={() => window.print()} className="p-2 md:p-3 bg-white hover:bg-workspace-selection rounded-xl md:rounded-2xl transition-all border border-workspace-border/50" title="Print to PDF"><Printer size={18} className="text-workspace-secondary" /></button>
-                <button onClick={() => setIsModalOpen(false)} className="p-2 md:p-3 bg-white hover:bg-workspace-selection rounded-xl md:rounded-2xl transition-all border border-workspace-border/50"><X size={24} /></button>
+                <button onClick={closeEditor} className="p-2 md:p-3 bg-white hover:bg-workspace-selection rounded-xl md:rounded-2xl transition-all border border-workspace-border/50"><X size={24} /></button>
               </div>
             </div>
             <div className="flex-1 flex overflow-hidden">
@@ -408,22 +502,14 @@ export const NotesApp: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <div className="p-5 border-t border-workspace-border/20 bg-white/50 backdrop-blur-sm"><button onClick={() => setIsModalOpen(false)} className="w-full py-3 bg-workspace-text text-white text-[10px] font-black rounded-lg shadow-xl shadow-workspace-text/10 hover:translate-y-px transition-all active:scale-95 uppercase tracking-[0.2em]">Close Editor</button></div>
+                <div className="p-5 border-t border-workspace-border/20 bg-white/50 backdrop-blur-sm"><button onClick={closeEditor} className="w-full py-3 bg-workspace-text text-white text-[10px] font-black rounded-lg shadow-xl shadow-workspace-text/10 hover:translate-y-px transition-all active:scale-95 uppercase tracking-[0.2em]">Close Editor</button></div>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {isFolderModalOpen && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-md animate-in fade-in duration-200" onClick={() => setIsFolderModalOpen(false)}>
-          <div className="w-full max-w-md bg-white border border-workspace-border rounded-[28px] p-8 shadow-2xl animate-in zoom-in-95" onClick={e => e.stopPropagation()}>
-            <h2 className="text-[10px] font-black uppercase tracking-[0.2em] mb-6 text-workspace-secondary">Create Segment</h2>
-            <input autoFocus value={newFolderName} onChange={e => setNewFolderName(e.target.value)} placeholder="Folder name..." className="w-full px-5 py-4 bg-workspace-sidebar border border-workspace-border/40 rounded-2xl text-base font-bold outline-none mb-8 focus:border-workspace-accent focus:bg-white transition-all shadow-sm" />
-            <div className="flex gap-4"><button onClick={() => setIsFolderModalOpen(false)} className="flex-1 py-4 text-[11px] font-black uppercase tracking-widest text-workspace-secondary hover:text-red-500 transition-colors">Discard</button><button onClick={handleCreateFolder} className="flex-1 py-4 bg-workspace-accent text-white rounded-2xl text-[11px] font-black uppercase tracking-widest hover:brightness-110 transition-all shadow-xl shadow-workspace-accent/10 flex items-center justify-center gap-2"><Check size={16} strokeWidth={3} /> Create</button></div>
-          </div>
-        </div>
-      )}
+      {folderModal}
 
       {isDeleteConfirmOpen && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-md animate-in fade-in duration-200">

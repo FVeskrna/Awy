@@ -1,8 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Sun, CheckSquare, FileText, LayoutGrid, Plus, Check } from 'lucide-react';
 import { ViewState } from '../types';
-import { Home, User, Grid, CheckSquare, Plus } from 'lucide-react';
-import { useMobileLayout } from '../context/MobileLayoutContext';
-import { QuickActionDrawer } from './QuickActionDrawer';
+import { CaptureSheet, CaptureType, captureTypeForView, viewForCaptureType } from './mobile/CaptureSheet';
 
 interface MobileLayoutProps {
     activeView: ViewState;
@@ -10,82 +9,109 @@ interface MobileLayoutProps {
     children: React.ReactNode;
 }
 
+const TABS = [
+    { id: 'dashboard', label: 'Today', icon: Sun },
+    { id: 'tasks', label: 'Tasks', icon: CheckSquare },
+    { id: 'capture', label: 'Capture', icon: Plus },
+    { id: 'notes', label: 'Notes', icon: FileText },
+    { id: 'apps', label: 'All apps', icon: LayoutGrid },
+] as const;
+
+/** Which tab lights up: modules without their own tab live under All apps. */
+const tabForView = (view: ViewState) => {
+    if (view === 'dashboard' || view === 'tasks' || view === 'notes' || view === 'apps') return view;
+    if (view === 'profile') return null;
+    return 'apps';
+};
+
 export const MobileLayout: React.FC<MobileLayoutProps> = ({ activeView, onNavigate, children }) => {
-    const { fabIcon: FabIcon, fabAction } = useMobileLayout();
+    const [captureOpen, setCaptureOpen] = useState(false);
+    const [toast, setToast] = useState<string | null>(null);
+    // Bumped after a capture lands in the module on screen, so it remounts and shows the new item.
+    const [contentKey, setContentKey] = useState(0);
+    const activeTab = tabForView(activeView);
 
-    const navItems = [
-        { id: 'dashboard', icon: Home, label: 'Home' },
-        { id: 'tasks', icon: CheckSquare, label: 'Tasks' },
-        { id: 'apps', icon: Grid, label: 'Apps' },
-        { id: 'profile', icon: User, label: 'Profile' },
-    ];
+    useEffect(() => {
+        if (!toast) return;
+        const t = setTimeout(() => setToast(null), 2200);
+        return () => clearTimeout(t);
+    }, [toast]);
 
-    const [isQuickActionOpen, setIsQuickActionOpen] = React.useState(false);
+    const handleSaved = (type: CaptureType, message: string) => {
+        setToast(message);
+        // Today summarises several modules, so it refreshes after any capture.
+        if (viewForCaptureType[type] === activeView || activeView === 'dashboard') setContentKey(k => k + 1);
+    };
 
-    const handleFabClick = () => {
+    const openCapture = () => {
         if (navigator.vibrate) navigator.vibrate(10);
-        if (fabAction) {
-            fabAction();
-        } else {
-            setIsQuickActionOpen(true);
-        }
+        setCaptureOpen(true);
     };
 
     return (
-        <div className="flex flex-col h-screen w-full bg-slate-50 text-workspace-text font-sans overflow-hidden fixed inset-0">
-            <main className="flex-1 overflow-y-auto overflow-x-hidden bg-slate-50 pb-24 no-scrollbar">
-                {children}
+        <div className="fixed inset-0 flex flex-col h-dvh w-full bg-[#F7F8FA] text-workspace-text font-sans overflow-hidden">
+            <main
+                className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar"
+                style={{ paddingBottom: 'calc(64px + env(safe-area-inset-bottom, 0px))' }}
+            >
+                <React.Fragment key={contentKey}>{children}</React.Fragment>
             </main>
 
-            <QuickActionDrawer
-                isOpen={isQuickActionOpen}
-                onClose={() => setIsQuickActionOpen(false)}
-                onNavigate={onNavigate}
+            {toast && (
+                <div
+                    role="status"
+                    className="fixed left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2 h-11 px-4 rounded-full bg-workspace-text text-white text-[15px] font-semibold shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-200"
+                    style={{ bottom: 'calc(76px + env(safe-area-inset-bottom, 0px))' }}
+                >
+                    <Check size={16} strokeWidth={3} />
+                    {toast}
+                </div>
+            )}
+
+            <CaptureSheet
+                open={captureOpen}
+                onOpenChange={setCaptureOpen}
+                initialType={captureTypeForView(activeView)}
+                onSaved={handleSaved}
             />
 
-            {/* Bottom Navigation Bar */}
-            <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-workspace-border pb-safe z-50">
-                <nav className="h-16 px-6 flex justify-between items-center relative">
-
-                    {/* Left Items */}
-                    <div className="flex gap-8">
-                        {navItems.slice(0, 2).map((item) => (
+            <nav
+                aria-label="Main"
+                className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur border-t border-[#E3E5E8]"
+                style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+            >
+                <div className="h-16 px-2 grid grid-cols-5 items-center">
+                    {TABS.map(tab => {
+                        const Icon = tab.icon;
+                        if (tab.id === 'capture') {
+                            return (
+                                <button
+                                    key={tab.id}
+                                    onClick={openCapture}
+                                    aria-label="Capture"
+                                    className="justify-self-center w-[52px] h-11 rounded-[14px] bg-workspace-accent text-white flex items-center justify-center shadow-md shadow-workspace-accent/25 transition-transform active:scale-95"
+                                >
+                                    <Icon size={24} strokeWidth={2.6} />
+                                </button>
+                            );
+                        }
+                        const active = activeTab === tab.id;
+                        return (
                             <button
-                                key={item.id}
-                                onClick={() => onNavigate(item.id as ViewState)}
-                                className={`flex flex-col items-center gap-1 transition-colors ${activeView === item.id ? 'text-workspace-text' : 'text-workspace-secondary'
-                                    }`}
+                                key={tab.id}
+                                onClick={() => onNavigate(tab.id as ViewState)}
+                                aria-current={active ? 'page' : undefined}
+                                className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors active:opacity-60 ${
+                                    active ? 'text-workspace-accent' : 'text-[#5C6169]'
+                                }`}
                             >
-                                <item.icon size={24} strokeWidth={activeView === item.id ? 2.5 : 2} />
+                                <Icon size={24} strokeWidth={active ? 2.3 : 2} />
+                                {tab.label}
                             </button>
-                        ))}
-                    </div>
-
-                    {/* DOCKED FAB */}
-                    <div className="absolute left-1/2 -translate-x-1/2 -top-6">
-                        <button
-                            onClick={handleFabClick}
-                            className={`w-14 h-14 rounded-full flex items-center justify-center border-4 border-slate-50 transition-all active:scale-95 ${FabIcon ? 'bg-workspace-accent text-white' : 'bg-workspace-text text-white'}`}
-                        >
-                            {FabIcon ? <FabIcon size={24} strokeWidth={2.5} /> : <Plus size={28} strokeWidth={3} />}
-                        </button>
-                    </div>
-
-                    {/* Right Items */}
-                    <div className="flex gap-8">
-                        {navItems.slice(2, 4).map((item) => (
-                            <button
-                                key={item.id}
-                                onClick={() => onNavigate(item.id as ViewState)}
-                                className={`flex flex-col items-center gap-1 transition-colors ${activeView === item.id ? 'text-workspace-text' : 'text-workspace-secondary'
-                                    }`}
-                            >
-                                <item.icon size={24} strokeWidth={activeView === item.id ? 2.5 : 2} />
-                            </button>
-                        ))}
-                    </div>
-                </nav>
-            </div>
+                        );
+                    })}
+                </div>
+            </nav>
         </div>
     );
 };

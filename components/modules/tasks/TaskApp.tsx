@@ -10,8 +10,13 @@ import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import { ModuleHeader } from '../../ModuleHeader';
 import { useMobileLayout } from '../../../context/MobileLayoutContext';
 import { Task, TaskPriority, TaskStatus } from '../../../types';
+import { useDevice } from '../../../hooks/useDevice';
+import { TaskListMobile, TaskEditorSheet, TaskDraft, isTaskClosed } from './TaskMobile';
 
-const generateId = () => `TASK - ${Math.floor(Math.random() * 9000) + 1000} `;
+// The old `TASK - ${1000..9999}` scheme had only 9,000 values, so new tasks could overwrite old ones.
+const generateId = () => `TASK-${typeof crypto !== 'undefined' && 'randomUUID' in crypto
+  ? crypto.randomUUID().replace(/-/g, '').slice(0, 12)
+  : Math.random().toString(36).slice(2, 14)}`;
 
 // Dropdown Helper
 const Dropdown: React.FC<{
@@ -56,7 +61,7 @@ const PriorityBadge: React.FC<{ priority: TaskPriority; onChange: (p: TaskPriori
         <button className="flex items-center gap-2 pl-2 pr-1.5 py-1.5 rounded-lg border border-transparent hover:border-workspace-border hover:bg-workspace-sidebar transition-all group">
           <Icon size={12} className={color} />
           <span className={`text-[10px] font-bold uppercase tracking-widest ${color}`}>{label}</span>
-          <ChevronDown size={10} className="text-workspace-secondary opacity-0 group-hover:opacity-100 transition-opacity ml-1" />
+          <ChevronDown size={10} className="text-workspace-secondary [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 transition-opacity ml-1" />
         </button>
       }
     >
@@ -90,7 +95,7 @@ const StatusBadge: React.FC<{ status: TaskStatus; onChange: (s: TaskStatus) => v
         <button className="flex items-center gap-2 pl-2 pr-1.5 py-1.5 rounded-lg border border-transparent hover:border-workspace-border hover:bg-workspace-sidebar transition-all group">
           <div className={`w-2 h-2 rounded-full ${status === 'todo' ? 'border-[2.5px] border-slate-300' : current.color}`} />
           <span className="text-[10px] font-bold uppercase tracking-widest text-workspace-secondary group-hover:text-workspace-text transition-colors">{current.label}</span>
-          <ChevronDown size={10} className="text-workspace-secondary opacity-0 group-hover:opacity-100 transition-opacity ml-1" />
+          <ChevronDown size={10} className="text-workspace-secondary [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 transition-opacity ml-1" />
         </button>
       }
     >
@@ -116,6 +121,7 @@ const StatusBadge: React.FC<{ status: TaskStatus; onChange: (s: TaskStatus) => v
 };
 
 export const TaskApp: React.FC = () => {
+  const { isMobile } = useDevice();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [activeTab, setActiveTab] = useState<string>('next');
   const [categories, setCategories] = useState<string[]>([]);
@@ -220,17 +226,103 @@ export const TaskApp: React.FC = () => {
       priority: formPriority,
       dueDate: formDueDate,
       category: formCategory || undefined,
-      status: 'todo' as TaskStatus,
-      completed: false,
       estimate: formEstimate || '30m',
     };
     if (editingTaskId) {
+      // Keep the task's status: editing details shouldn't reopen a done or in-progress task.
       persist(tasks.map(t => t.id === editingTaskId ? { ...t, ...newTaskBase } : t));
     } else {
-      persist([...tasks, { ...newTaskBase, id: generateId(), createdAt: Date.now(), isFocused: false }]);
+      persist([...tasks, { ...newTaskBase, status: 'todo' as TaskStatus, completed: false, id: generateId(), createdAt: Date.now(), isFocused: false }]);
     }
     setIsModalOpen(false);
   };
+
+  const openCount = tasks.filter(t => !isTaskClosed(t)).length;
+  const categoryTab = activeTab !== 'next' && activeTab !== 'someday' && activeTab !== 'completed' ? activeTab : '';
+
+  const openNewTask = () => {
+    setEditingTaskId(null);
+    setFormTitle('');
+    setFormEstimate('');
+    setFormCategory(categoryTab);
+    setIsModalOpen(true);
+  };
+
+  if (isMobile) {
+    const editingTask = editingTaskId ? tasks.find(t => t.id === editingTaskId) ?? null : null;
+
+    const saveDraft = (draft: TaskDraft) => {
+      const fields = {
+        title: draft.title,
+        priority: draft.priority,
+        dueDate: draft.dueDate,
+        estimate: draft.estimate || '30m',
+        category: draft.category || undefined,
+        status: draft.status,
+        completed: draft.status === 'done' || draft.status === 'wont_do',
+        isFocused: draft.isFocused,
+      };
+      if (editingTask) {
+        persist(tasks.map(t => (t.id === editingTask.id ? { ...t, ...fields } : t)));
+      } else {
+        persist([...tasks, { ...fields, id: generateId(), createdAt: Date.now() }]);
+      }
+      setIsModalOpen(false);
+    };
+
+    const createCategory = (name: string) => {
+      if (categories.includes(name)) return;
+      const next = [...categories, name];
+      setCategories(next);
+      taskService.saveCategories(next);
+    };
+
+    return (
+      <div className="flex flex-col h-full bg-workspace-canvas text-workspace-text font-sans">
+        {focusTask && <DeepWorkApp taskId={focusTask.id} taskTitle={focusTask.title} onExit={() => setFocusTask(null)} />}
+        <ModuleHeader
+          title="Tasks"
+          subtitle={`${openCount} open`}
+          icon={LayoutList}
+          actionButton={
+            <button onClick={openNewTask} aria-label="New task" className="w-11 h-11 rounded-full bg-workspace-accent text-white flex items-center justify-center active:scale-95 transition-transform">
+              <Plus size={22} strokeWidth={2.6} />
+            </button>
+          }
+        />
+        <TaskListMobile
+          tasks={filteredTasks}
+          activeTab={activeTab}
+          categories={categories}
+          onTab={setActiveTab}
+          onToggle={task => {
+            if (navigator.vibrate) navigator.vibrate(8);
+            const closing = !isTaskClosed(task);
+            persist(tasks.map(t => (t.id === task.id ? { ...t, status: closing ? 'done' : 'todo', completed: closing } : t)));
+          }}
+          onOpen={task => { setEditingTaskId(task.id); setIsModalOpen(true); }}
+          onAddCategory={() => {
+            const name = window.prompt('New category name')?.trim();
+            if (name) createCategory(name);
+          }}
+        />
+        <TaskEditorSheet
+          open={isModalOpen}
+          task={editingTask}
+          defaultCategory={categoryTab || undefined}
+          categories={categories}
+          onOpenChange={setIsModalOpen}
+          onSave={saveDraft}
+          onDelete={task => {
+            setIsModalOpen(false);
+            taskService.delete(task.id).then(() => setTasks(prev => prev.filter(t => t.id !== task.id)));
+          }}
+          onFocus={task => { setIsModalOpen(false); setFocusTask(task); }}
+          onCreateCategory={createCategory}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full bg-workspace-canvas text-workspace-text overflow-hidden animate-in fade-in duration-500 font-sans">
@@ -239,7 +331,7 @@ export const TaskApp: React.FC = () => {
         title="Tasks"
         subtitle={<>
           <span className="w-1.5 h-1.5 rounded-full bg-workspace-accent animate-pulse" />
-          {tasks.length} Active Items
+          {openCount} Active Items
         </>}
         icon={LayoutList}
         actionButton={
@@ -333,7 +425,7 @@ export const TaskApp: React.FC = () => {
                 <div>
                   <StatusBadge status={task.status as TaskStatus} onChange={(s) => persist(tasks.map(t => t.id === task.id ? { ...t, status: s, completed: s === 'done' || s === 'wont_do' } : t))} />
                 </div>
-                <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex items-center justify-end gap-1 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
                     onClick={(e) => { e.stopPropagation(); persist(tasks.map(t => t.id === task.id ? { ...t, isFocused: !t.isFocused } : t)); }}
                     className={`p-2 rounded-lg transition-colors ${task.isFocused ? 'text-workspace-accent bg-workspace-selection' : 'hover:bg-workspace-sidebar text-workspace-secondary hover:text-workspace-accent'}`}

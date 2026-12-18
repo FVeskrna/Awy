@@ -45,7 +45,7 @@ export const WidgetContainer: React.FC<WidgetContainerProps> = ({
         {!isEditMode && (
           <button
             onClick={() => { window.location.hash = `#${moduleId}`; }}
-            className="p-1 rounded-lg text-workspace-secondary/0 group-hover:text-workspace-accent/60 hover:!text-workspace-accent hover:bg-workspace-accent/10 transition-all duration-200"
+            className="p-1 rounded-lg text-workspace-secondary/60 [@media(hover:hover)_and_(pointer:fine)]:text-workspace-secondary/0 group-hover:text-workspace-accent/60 hover:!text-workspace-accent hover:bg-workspace-accent/10 transition-all duration-200"
           >
             <ArrowUpRight size={14} />
           </button>

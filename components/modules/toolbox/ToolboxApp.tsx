@@ -107,7 +107,7 @@ export const ToolboxApp: React.FC = () => {
                                     </div>
                                     <button
                                         onClick={(e) => togglePin(tool.id, e)}
-                                        className={`p-1 rounded-md transition-all opacity-0 group-hover:opacity-100 shrink-0 ${isPinned ? '!opacity-100 text-workspace-accent' : 'hover:bg-white/20'}`}
+                                        className={`p-1 rounded-md transition-all [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 shrink-0 ${isPinned ? '!opacity-100 text-workspace-accent' : 'hover:bg-white/20'}`}
                                         title={isPinned ? 'Unpin' : 'Pin to widget'}
                                     >
                                         <Pin size={12} fill={isPinned ? 'currentColor' : 'none'} />
