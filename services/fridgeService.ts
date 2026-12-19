@@ -1,65 +1,45 @@
 import { Snippet } from '../types';
 
-const STORAGE_KEY = 'awy_fridge_snippets';
-
 import { supabase } from '../lib/supabase';
+import { loadWithCache, rememberIds, syncCollection, writeCache } from '../lib/dataSafety';
 
 
+
+const mapSnippet = (s: any): Snippet => ({
+  id: s.id,
+  title: s.title,
+  content: s.content,
+  language: s.language,
+  tag: s.tag,
+  updatedAt: Number(s.updated_at),
+  isPinned: s.is_pinned ?? false,
+});
 
 export const fridgeService = {
   async getAll(): Promise<Snippet[]> {
-    const { data, error } = await supabase
-      .from('snippets')
-      .select('*')
-      .order('updated_at', { ascending: false });
-
-    if (error) {
-      console.error('Error fetching snippets:', error);
-      return [];
-    }
-
-    return (data || []).map((s: any) => ({
-      id: s.id,
-      title: s.title,
-      content: s.content,
-      language: s.language,
-      tag: s.tag,
-      updatedAt: Number(s.updated_at),
-      isPinned: s.is_pinned ?? false,
-    }));
+    const res = await loadWithCache<Snippet[]>('snippets', async () => {
+      const { data, error } = await supabase
+        .from('snippets')
+        .select('*')
+        .order('updated_at', { ascending: false });
+      if (error) throw error;
+      return (data || []).map(mapSnippet);
+    });
+    if (!res) return [];
+    if (res.fresh) rememberIds('snippets', res.data.map(s => s.id));
+    return res.data;
   },
 
   async saveAll(snippets: Snippet[]): Promise<void> {
     const { data: { session } } = await supabase.auth.getSession();
     const userId = session?.user?.id;
-
     if (!userId) {
       console.warn('fridgeService.saveAll: No active session/user ID - Cannot persist snippets!');
-      // Optional: Could throw error or just return, depending on desired UX. 
-      // Given user requirements, protecting against null is key.
       return;
     }
 
-    // Sync: fetch existing IDs to detect deletions
-    const { data: existingSnippets } = await supabase
-      .from('snippets')
-      .select('id')
-      .eq('user_id', userId);
-
-    const existingIds = existingSnippets?.map((s: any) => s.id) || [];
-    const currentIds = snippets.map(s => s.id);
-    const idsToDelete = existingIds.filter(id => !currentIds.includes(id));
-
-    if (idsToDelete.length > 0) {
-      const { error: deleteError } = await supabase
-        .from('snippets')
-        .delete()
-        .in('id', idsToDelete);
-
-      if (deleteError) console.error('Error deleting snippets:', deleteError);
-    }
-
-    const dbSnippets = snippets.map(s => ({
+    // Only deletes snippets that were loaded and have since been removed (see lib/dataSafety).
+    await syncCollection('snippets', snippets.map(s => ({
       id: s.id,
       user_id: userId,
       title: s.title,
@@ -68,13 +48,8 @@ export const fridgeService = {
       tag: s.tag,
       updated_at: s.updatedAt,
       is_pinned: s.isPinned ?? false,
-    }));
-
-    const { error } = await supabase
-      .from('snippets')
-      .upsert(dbSnippets);
-
-    if (error) console.error('Error saving snippets:', error);
+    })));
+    await writeCache('snippets', snippets);
   },
 
   /** Upsert a single snippet without touching the others (saveAll prunes anything not in its list). */
@@ -97,6 +72,7 @@ export const fridgeService = {
       console.error('Error saving snippet:', error);
       return false;
     }
+    rememberIds('snippets', [snippet.id]);
     return true;
   },
 

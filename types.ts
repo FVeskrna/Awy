@@ -13,7 +13,6 @@ export interface UserProfile {
 export interface AuthState {
   user: UserProfile | null;
   loading: boolean;
-  signInGuest: () => Promise<void>;
   signInGoogle: () => Promise<void>;
   signInWithEmail: (email: string, pass: string) => Promise<void>;
   signUpWithEmail: (email: string, pass: string) => Promise<void>;

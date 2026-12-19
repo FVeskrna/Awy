@@ -52,7 +52,7 @@ function toDbItem(item: WhiteboardItem, boardId: string, idx: number) {
   };
 }
 
-async function syncToSupabase(whiteboards: Whiteboard[], userId: string) {
+async function syncToSupabase(whiteboards: Whiteboard[], userId: string, allowPrune: boolean) {
   if (!userId) return;
 
   const dbBoards = whiteboards.map(w => ({
@@ -76,7 +76,10 @@ async function syncToSupabase(whiteboards: Whiteboard[], userId: string) {
     }
 
     // Reconcile deletions: drop any rows for this board that no longer exist locally.
-    // Without this, the remote fetch on next load resurrects deleted items.
+    // Without this, the remote fetch on next load resurrects deleted items. Only once this device
+    // has loaded the boards from Supabase: otherwise a stale local copy would delete items added
+    // elsewhere.
+    if (!allowPrune) continue;
     let del = supabase.from('whiteboard_items').delete().eq('whiteboard_id', w.id);
     if (dbItems.length > 0) {
       const idList = dbItems.map(i => `"${i.id}"`).join(',');
@@ -165,6 +168,7 @@ export function useWhiteboards() {
   const pendingSync = useRef<Whiteboard[] | null>(null);
   const userIdRef = useRef<string | undefined>(user?.uid);
   userIdRef.current = user?.uid;
+  const remoteReady = useRef(false);
 
   // Stable across renders, so the unmount effect below only fires on unmount.
   const flushSync = useCallback(() => {
@@ -175,7 +179,7 @@ export function useWhiteboards() {
     const boards = pendingSync.current;
     pendingSync.current = null;
     const uid = userIdRef.current;
-    if (boards && uid) syncToSupabase(boards, uid).catch(console.error);
+    if (boards && uid) syncToSupabase(boards, uid, remoteReady.current).catch(console.error);
   }, []);
 
   const scheduleSync = useCallback((boards: Whiteboard[]) => {
@@ -203,6 +207,7 @@ export function useWhiteboards() {
       .select('*, whiteboard_items(*)')
       .order('created_at', { ascending: true })
       .then(({ data, error }) => {
+        if (!error) remoteReady.current = true;
         if (!error && data && data.length > 0) {
           const remote: Whiteboard[] = data.map((w: any) => ({
             id: w.id,

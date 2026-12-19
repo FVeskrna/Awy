@@ -51,6 +51,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       console.log('AuthProvider: onAuthStateChange event:', event);
 
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        authService.markActive();
         const u = authService.mapSessionToUser(session);
         if (mounted) {
           setUser(u);

@@ -1,11 +1,10 @@
 import React, { ReactNode } from 'react';
-import { LucideIcon } from 'lucide-react';
 import { useDevice } from '../hooks/useDevice';
 
 interface ModuleHeaderProps {
     title: string;
     subtitle: ReactNode;
-    icon: LucideIcon;
+    icon: React.ElementType;
     actionButton?: ReactNode;
     children?: ReactNode; // For middle content or secondary actions
     className?: string;
