@@ -17,6 +17,7 @@ export const globalCommandRegistry = {
             { id: 'nav-deepwork', label: 'Enter Focus Mode', category: 'Focus', shortcut: 'G D', view: 'deepwork' },
             { id: 'nav-toolbox', label: `${NAV_PREFIX} Toolbox`, shortcut: 'G X', view: 'toolbox' },
             { id: 'nav-gifts', label: `${NAV_PREFIX} Gift Ideas`, view: 'gifts' },
+            { id: 'nav-calendar', label: `${NAV_PREFIX} Calendar`, shortcut: 'G C', view: 'calendar' },
         ];
 
         navs.forEach(n => {
@@ -77,7 +78,7 @@ export const globalCommandRegistry = {
     unregister: () => {
         // Clean up if needed (usually on app unmount, which rarely happens)
         const ids = [
-            'nav-home', 'nav-tasks', 'nav-fridge', 'nav-assets', 'nav-meeting', 'nav-deepwork', 'nav-toolbox', 'nav-gifts',
+            'nav-home', 'nav-tasks', 'nav-fridge', 'nav-assets', 'nav-meeting', 'nav-deepwork', 'nav-toolbox', 'nav-gifts', 'nav-calendar',
             'act-task', 'act-snippet', 'act-asset', 'act-gift', 'act-node'
         ];
         ids.forEach(id => commandService.unregisterCommand(id));

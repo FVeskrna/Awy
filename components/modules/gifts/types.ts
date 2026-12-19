@@ -12,6 +12,8 @@ export interface GiftRecipient {
   id: string;
   name: string;
   createdAt: string;
+  /** yyyy-MM-dd; null/undefined = not set. */
+  birthday?: string | null;
   ideas: GiftIdea[];
 }
 

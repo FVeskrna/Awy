@@ -7,6 +7,12 @@ import { mentalLoadService } from '../../services/mentalLoadService';
 import { worklogService } from '../../services/worklogService';
 import { useAuth } from '../../services/authContext';
 import { ChecklistData, Task, TaskPriority } from '../../types';
+import { withNextOccurrences } from '../../lib/recurrence';
+import { upcomingBirthdays, whenLabel } from '../../lib/birthdays';
+import { useGifts } from '../modules/gifts/hooks/useGifts';
+import { Cake } from 'lucide-react';
+
+const newTaskId = () => `TASK-${typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().replace(/-/g, '').slice(0, 12) : Math.random().toString(36).slice(2, 14)}`;
 
 const PRIORITY_RANK: Record<TaskPriority, number> = { high: 0, medium: 1, low: 2 };
 const PRIORITY_LABEL: Record<TaskPriority, string | null> = { high: 'Urgent', medium: 'High', low: null };
@@ -40,6 +46,8 @@ const Section: React.FC<{ title: string; link?: { label: string; hash: string };
 
 export const TodayScreen: React.FC = () => {
   const { user } = useAuth();
+  const { recipients } = useGifts();
+  const birthdays = useMemo(() => upcomingBirthdays(recipients, 14), [recipients]);
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [habits, setHabits] = useState<ChecklistData | null>(null);
   const [energy, setEnergy] = useState<{ level: number; at: number } | null>(null);
@@ -80,14 +88,16 @@ export const TodayScreen: React.FC = () => {
     const updated: Task = done
       ? { ...task, status: 'done', completed: true }
       : { ...task, status: 'todo', completed: false };
-    setTasks(prev => prev ? prev.map(t => (t.id === task.id ? updated : t)) : prev);
+    // A repeating task schedules its next occurrence when completed.
+    const [saved, ...spawned] = withNextOccurrences([task], [updated], newTaskId);
+    setTasks(prev => prev ? [...prev.map(t => (t.id === task.id ? saved : t)), ...spawned] : prev);
     setJustDone(prev => {
       const next = new Set(prev);
       if (done) next.add(task.id); else next.delete(task.id);
       return next;
     });
-    // saveAll upserts, so sending one task updates just that row.
-    taskService.saveAll([updated]);
+    // saveAll upserts, so sending these tasks updates just those rows.
+    taskService.saveAll([saved, ...spawned]);
   };
 
   const toggleHabit = (id: string) => {
@@ -201,6 +211,25 @@ export const TodayScreen: React.FC = () => {
             })}
           </div>
         </Section>
+
+        {birthdays.length > 0 && (
+          <Section title="Coming up" link={{ label: 'Calendar', hash: '#calendar' }}>
+            <div className="bg-white rounded-2xl overflow-hidden">
+              {birthdays.map(({ person, next }, i) => (
+                <a key={person.id} href={`#gifts?person=${encodeURIComponent(person.id)}`} className={`flex items-center gap-3 min-h-[56px] px-4 active:bg-[#F1F2F4] ${i > 0 ? 'border-t border-[#ECEEF1]' : ''}`}>
+                  <span className="w-9 h-9 rounded-full bg-[#FDECEF] text-[#BE123C] flex items-center justify-center shrink-0"><Cake size={18} /></span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-base font-medium text-workspace-text truncate">{person.name}’s birthday</span>
+                    <span className={`block text-[13px] ${next.daysUntil <= 3 ? 'text-[#BE123C] font-semibold' : 'text-[#5C6169]'}`}>
+                      {whenLabel(next.daysUntil)}{next.turning ? ` · turns ${next.turning}` : ''}{person.ideas.length ? ` · ${person.ideas.length} gift ${person.ideas.length === 1 ? 'idea' : 'ideas'}` : ''}
+                    </span>
+                  </span>
+                  <ChevronRight size={18} className="text-[#8A8F96] shrink-0" />
+                </a>
+              ))}
+            </div>
+          </Section>
+        )}
 
         <Section title="Habits" link={{ label: 'Edit', hash: '#checklist' }}>
           {habits === null && <div className="text-[15px] text-[#5C6169] px-1">Loading…</div>}

@@ -32,6 +32,8 @@ async function syncToSupabase(recipients: GiftRecipient[], userId: string) {
     user_id: userId,
     name: r.name,
     created_at: r.createdAt,
+    // Only sent once a birthday has been set, so syncing works before the birthday column exists.
+    ...(r.birthday !== undefined ? { birthday: r.birthday } : {}),
   }));
   const dbIdeas = recipients.flatMap(r =>
     r.ideas.map(i => ({
@@ -128,6 +130,7 @@ export function useGifts() {
           id: r.id,
           name: r.name,
           createdAt: r.created_at,
+          birthday: r.birthday ?? undefined,
           ideas: (r.gift_ideas || [])
             .sort((a: any, b: any) => String(a.created_at).localeCompare(String(b.created_at)))
             .map((i: any): GiftIdea => ({
@@ -179,6 +182,10 @@ export function useGifts() {
     persist(prev => prev.map(r => (r.id === id ? { ...r, name: trimmed } : r)));
   }, [persist]);
 
+  const setBirthday = useCallback((id: string, birthday: string | null) => {
+    persist(prev => prev.map(r => (r.id === id ? { ...r, birthday } : r)));
+  }, [persist]);
+
   const deleteRecipient = useCallback((id: string) => {
     persist(prev => prev.filter(r => r.id !== id));
   }, [persist]);
@@ -207,6 +214,7 @@ export function useGifts() {
     loading,
     addRecipient,
     renameRecipient,
+    setBirthday,
     deleteRecipient,
     addIdea,
     updateIdea,

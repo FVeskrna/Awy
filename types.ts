@@ -1,5 +1,6 @@
 
 import React from 'react';
+import type { Recurrence } from './lib/recurrence';
 
 // --- Auth & User ---
 export interface UserProfile {
@@ -66,6 +67,8 @@ export interface Task {
   category?: string;
   completed: boolean;
   createdAt: number;
+  /** Repeat rule (lib/recurrence); null/undefined = doesn't repeat. */
+  recurrence?: Recurrence | null;
 }
 
 // --- Note Models ---
