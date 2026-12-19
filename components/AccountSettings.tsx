@@ -1,11 +1,30 @@
 import React, { useState } from 'react';
-import { User, Lock, Mail, Save, LogOut, Check, AlertCircle, X } from 'lucide-react';
+import { User, Lock, Mail, Save, LogOut, Check, AlertCircle, X, Database, Download } from 'lucide-react';
 import { useAuth } from '../services/authContext';
 import { authService } from '../services/authService';
+import { exportAllData, ExportSummary } from '../services/exportService';
 
 export const AccountSettings: React.FC = () => {
     const { user, signOutUser } = useAuth();
-    const [activeTab, setActiveTab] = useState<'profile' | 'security'>('profile');
+    const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'data'>('profile');
+
+    // Data export state
+    const [isExporting, setIsExporting] = useState(false);
+    const [exportResult, setExportResult] = useState<ExportSummary | null>(null);
+    const [exportError, setExportError] = useState('');
+
+    const handleExport = async () => {
+        setIsExporting(true);
+        setExportError('');
+        setExportResult(null);
+        try {
+            setExportResult(await exportAllData());
+        } catch (err: any) {
+            setExportError(err?.message || 'Export failed. Try again.');
+        } finally {
+            setIsExporting(false);
+        }
+    };
 
     // Profile State
     const [displayName, setDisplayName] = useState(user?.displayName || '');
@@ -86,6 +105,12 @@ export const AccountSettings: React.FC = () => {
                         className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wide transition-all ${activeTab === 'security' ? 'bg-workspace-selection text-workspace-accent' : 'text-workspace-secondary hover:text-workspace-text hover:bg-workspace-selection/50'}`}
                     >
                         <Lock size={16} /> Security
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('data')}
+                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wide transition-all ${activeTab === 'data' ? 'bg-workspace-selection text-workspace-accent' : 'text-workspace-secondary hover:text-workspace-text hover:bg-workspace-selection/50'}`}
+                    >
+                        <Database size={16} /> Your data
                     </button>
 
                     <div className="mt-auto">
@@ -221,6 +246,48 @@ export const AccountSettings: React.FC = () => {
                                     </button>
                                 </div>
                             </form>
+                        </div>
+                    )}
+
+                    {activeTab === 'data' && (
+                        <div className="max-w-lg mx-auto animate-in slide-in-from-right-4 duration-300">
+                            <h3 className="text-xl font-black text-workspace-text mb-2">Your data</h3>
+                            <p className="text-sm text-workspace-secondary mb-8 leading-relaxed">
+                                Download everything you keep in AWY as one JSON file: tasks, notes, snippets, habits,
+                                capacity log, worklogs, assets, whiteboards, gift ideas and settings, plus anything stored
+                                only in this browser. Keep it somewhere safe as a backup.
+                            </p>
+
+                            <button
+                                onClick={handleExport}
+                                disabled={isExporting}
+                                className="w-full py-4 bg-workspace-accent text-white rounded-xl text-xs font-black uppercase tracking-widest hover:brightness-110 shadow-lg shadow-workspace-accent/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:shadow-none"
+                            >
+                                {isExporting ? (
+                                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                ) : (
+                                    <Download size={16} />
+                                )}
+                                {isExporting ? 'Preparing export…' : 'Export all data'}
+                            </button>
+
+                            {exportResult && (
+                                <div role="status" className="mt-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">
+                                    <p className="font-bold flex items-center gap-2"><Check size={16} /> Downloaded {exportResult.fileName}</p>
+                                    <p className="mt-1">{exportResult.rowCount} records exported.</p>
+                                    {exportResult.failedTables.length > 0 && (
+                                        <p className="mt-2 text-amber-800">
+                                            Not included (couldn’t be read): {exportResult.failedTables.map(f => f.table).join(', ')}.
+                                            Usually this means that table doesn’t exist yet in your database.
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+                            {exportError && (
+                                <div role="alert" className="mt-6 p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700 flex items-center gap-2">
+                                    <AlertCircle size={16} /> {exportError}
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>
