@@ -34,9 +34,9 @@ You can only make it your single home if it never loses anything and is always t
 - [ ] **Share to AWY** from other apps: Android share target via the PWA manifest; an Apple Shortcut for iPhone.
 - [ ] **Desktop quick capture** — global shortcut and a browser bookmarklet (save page as note / snippet / gift idea).
 
-## 5. Time: reminders and calendar — *in progress*
+## 5. Time: reminders and calendar — *done (Google Calendar pending)*
 
-- [ ] **Reminders / notifications** for due tasks (web push works for installed PWAs on iOS and Android).
+- [x] **Reminders** — daily push summary (tasks due today, overdue, birthdays 7/1/0 days ahead) at a chosen time per user, via the `send-reminders` Edge Function on a 15-minute schedule. Settings › Notifications. Needs a one-time setup (keys as Supabase secrets, function deploy, schedule).
 - [x] **Recurring tasks** — daily, weekdays, weekly, every 2 weeks, monthly, yearly; completing one schedules the next (missed dates skipped). Needs the `recurrence` migration.
 - [x] **Calendar module** — month grid + day list of task due dates (with repeat previews), birthdays, warranty ends and work log; add a task on any day.
 - [ ] **Google Calendar** events in the calendar (read-only).

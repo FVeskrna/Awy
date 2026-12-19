@@ -48,6 +48,8 @@ export default defineConfig(({ mode }) => {
           // The main chunk is ~1.9 MB, close enough to the 2 MB default to trip it.
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           navigateFallback: '/Awy/index.html',
+          // Push notification handlers (public/push-sw.js), loaded into the generated worker.
+          importScripts: ['push-sw.js'],
         },
       }),
     ],
