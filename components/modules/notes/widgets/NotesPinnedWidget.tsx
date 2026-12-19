@@ -3,17 +3,15 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Pin, ArrowUpRight } from 'lucide-react';
 import { noteService } from '../../../../services/noteService';
 import { Note } from '../../../../types';
-import { useSpace } from '../../../../context/SpaceContext';
 
 export const NotesPinnedWidget: React.FC<{ isEditMode: boolean }> = ({ isEditMode }) => {
   const [notes, setNotes] = useState<Note[]>([]);
-  const { isVisible } = useSpace();
 
   useEffect(() => {
     noteService.getNotes().then(setNotes);
   }, []);
 
-  const pinnedNotes = useMemo(() => notes.filter(n => n.isPinned && isVisible('noteFolders', n.category)).slice(0, 3), [notes, isVisible]);
+  const pinnedNotes = useMemo(() => notes.filter(n => n.isPinned).slice(0, 3), [notes]);
 
   const handleNoteClick = (id: string) => {
     if (isEditMode) return;

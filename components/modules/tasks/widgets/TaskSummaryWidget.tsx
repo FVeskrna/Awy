@@ -2,11 +2,9 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Pin } from 'lucide-react';
 import { taskService } from '../../../../services/taskService';
 import { Task } from '../../../../types';
-import { useSpace } from '../../../../context/SpaceContext';
 
 export const TaskSummaryWidget: React.FC<{ isEditMode: boolean }> = ({ isEditMode }) => {
   const [tasks, setTasks] = useState<Task[]>([]);
-  const { isVisible } = useSpace();
   const PRIORITY_VALUE = { high: 3, medium: 2, low: 1 };
 
   useEffect(() => {
@@ -17,11 +15,11 @@ export const TaskSummaryWidget: React.FC<{ isEditMode: boolean }> = ({ isEditMod
   }, []);
 
   const active = useMemo(() => {
-    const open = tasks.filter(t => t.status !== 'done' && t.status !== 'wont_do' && isVisible('taskCategories', t.category));
+    const open = tasks.filter(t => t.status !== 'done' && t.status !== 'wont_do');
     const pinned = open.filter(t => t.isFocused).sort((a, b) => PRIORITY_VALUE[b.priority] - PRIORITY_VALUE[a.priority]);
     const rest = open.filter(t => !t.isFocused).sort((a, b) => PRIORITY_VALUE[b.priority] - PRIORITY_VALUE[a.priority]);
     return [...pinned, ...rest].slice(0, 5);
-  }, [tasks, isVisible]);
+  }, [tasks]);
 
   return (
     <div onClick={() => !isEditMode && (window.location.hash = '#tasks')} className={`h-full flex flex-col font-sans text-[11px] ${!isEditMode ? 'cursor-pointer' : ''}`}>

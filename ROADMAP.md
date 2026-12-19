@@ -20,10 +20,9 @@ You can only make it your single home if it never loses anything and is always t
 - [x] **Safety net for shipping.** Type errors fixed (0); GitHub Actions type-checks, tests and builds every PR and deploys to GitHub Pages on merge to `main` (needs the Supabase repository secrets).
 - [~] **Tests.** Vitest set up; data-safety rules and Gift Ideas parsing covered. Next: services' mapping and Today/Capture logic.
 
-## 2. Personal vs professional — *done (first version)*
+## 2. Personal vs professional — *dropped*
 
-- [x] **Work / Personal switch.** All · Work · Personal in the desktop sidebar and on Today (phone), remembered per device. Settings › Spaces assigns modules, Notes folders, Task categories and Snippet tags to Work, Personal or Both; the other side is hidden from lists, Today, widgets, navigation, All apps search and Capture. Needs the `space_map` migration to sync across devices.
-- [ ] **Follow working hours** on desktop (switch to Work automatically during the day).
+- ~~**Work / Personal switch**~~ — built (PR #4) and removed again on 19 December 2026: AWY stays one shared space for everything. Revisit only if separate per-item lists become a real need.
 
 ## 3. Glue between modules
 

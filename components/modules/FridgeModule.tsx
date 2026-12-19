@@ -7,7 +7,6 @@ import { Snippet } from '../../types';
 import { useAuth } from '../../services/authContext';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { ModuleHeader } from '../ModuleHeader';
-import { useSpace } from '../../context/SpaceContext';
 
 // REUSABLE COPY COMPONENT
 const CopyButton: React.FC<{ content: string; className?: string }> = ({ content, className }) => {
@@ -37,18 +36,16 @@ const CopyButton: React.FC<{ content: string; className?: string }> = ({ content
 // DASHBOARD WIDGET
 export const FridgeWidget: React.FC<{ isEditMode: boolean }> = ({ isEditMode }) => {
   const [snippets, setSnippets] = useState<Snippet[]>([]);
-  const { isVisible } = useSpace();
 
   useEffect(() => {
     fridgeService.getAll().then(setSnippets);
   }, []);
 
   const displayed = useMemo(() => {
-    const inSpace = snippets.filter(s => isVisible('snippetTags', s.tag));
-    const pinned = inSpace.filter(s => s.isPinned).sort((a, b) => b.updatedAt - a.updatedAt);
-    const rest = inSpace.filter(s => !s.isPinned).sort((a, b) => b.updatedAt - a.updatedAt);
+    const pinned = snippets.filter(s => s.isPinned).sort((a, b) => b.updatedAt - a.updatedAt);
+    const rest = snippets.filter(s => !s.isPinned).sort((a, b) => b.updatedAt - a.updatedAt);
     return [...pinned, ...rest].slice(0, 4);
-  }, [snippets, isVisible]);
+  }, [snippets]);
 
   return (
     <div className="h-full flex flex-col gap-2" onClick={() => !isEditMode && (window.location.hash = '#fridge')}>
@@ -69,7 +66,6 @@ export const FridgeWidget: React.FC<{ isEditMode: boolean }> = ({ isEditMode }) 
 // FULL MODULE APP
 export const FridgeApp: React.FC = () => {
   const { user } = useAuth();
-  const { isVisible } = useSpace();
   const [snippets, setSnippets] = useState<Snippet[]>([]);
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -103,15 +99,13 @@ export const FridgeApp: React.FC = () => {
 
   const filtered = useMemo(() => {
     const matches = snippets.filter(s =>
-      isVisible('snippetTags', s.tag) && (
-        s.title.toLowerCase().includes(search.toLowerCase()) ||
-        s.tag.toLowerCase().includes(search.toLowerCase())
-      )
+      s.title.toLowerCase().includes(search.toLowerCase()) ||
+      s.tag.toLowerCase().includes(search.toLowerCase())
     );
     const pinned = matches.filter(s => s.isPinned).sort((a, b) => b.updatedAt - a.updatedAt);
     const rest = matches.filter(s => !s.isPinned).sort((a, b) => b.updatedAt - a.updatedAt);
     return [...pinned, ...rest];
-  }, [snippets, search, isVisible]);
+  }, [snippets, search]);
 
   const handleOpenModal = (s?: Snippet) => {
     if (s) {

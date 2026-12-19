@@ -2,7 +2,6 @@
 import React from 'react';
 import { X, Pin, PinOff } from 'lucide-react';
 import { getAllModules } from '../services/moduleRegistry';
-import { useSpace } from '../context/SpaceContext';
 import { ViewState } from '../types';
 
 interface AppsMenuProps {
@@ -16,8 +15,7 @@ interface AppsMenuProps {
 export const AppsMenu: React.FC<AppsMenuProps> = ({ isOpen, onClose, pinnedModuleIds, onTogglePin, onNavigate }) => {
     if (!isOpen) return null;
 
-    const { isModuleVisible } = useSpace();
-    const modules = getAllModules().filter(m => isModuleVisible(m.id));
+    const modules = getAllModules();
 
     return (
         <div

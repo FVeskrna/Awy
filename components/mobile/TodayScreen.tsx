@@ -7,8 +7,6 @@ import { mentalLoadService } from '../../services/mentalLoadService';
 import { worklogService } from '../../services/worklogService';
 import { useAuth } from '../../services/authContext';
 import { ChecklistData, Task, TaskPriority } from '../../types';
-import { useSpace } from '../../context/SpaceContext';
-import { SpaceSwitch } from '../SpaceSwitch';
 
 const PRIORITY_RANK: Record<TaskPriority, number> = { high: 0, medium: 1, low: 2 };
 const PRIORITY_LABEL: Record<TaskPriority, string | null> = { high: 'Urgent', medium: 'High', low: null };
@@ -42,7 +40,6 @@ const Section: React.FC<{ title: string; link?: { label: string; hash: string };
 
 export const TodayScreen: React.FC = () => {
   const { user } = useAuth();
-  const { isVisible, isModuleVisible } = useSpace();
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [habits, setHabits] = useState<ChecklistData | null>(null);
   const [energy, setEnergy] = useState<{ level: number; at: number } | null>(null);
@@ -67,15 +64,15 @@ export const TodayScreen: React.FC = () => {
   const focus = useMemo(() => {
     if (!tasks) return [];
     return tasks
-      .filter(t => !t.parentId && (isOpen(t) || justDone.has(t.id)) && isVisible('taskCategories', t.category))
+      .filter(t => !t.parentId && (isOpen(t) || justDone.has(t.id)))
       .sort((a, b) =>
         Number(b.isFocused) - Number(a.isFocused) ||
         PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
         (a.dueDate || '9999').localeCompare(b.dueDate || '9999')
       )
       .slice(0, 5);
-  }, [tasks, justDone, isVisible]);
-  const openCount = tasks ? tasks.filter(t => !t.parentId && isOpen(t) && isVisible('taskCategories', t.category)).length : 0;
+  }, [tasks, justDone]);
+  const openCount = tasks ? tasks.filter(t => !t.parentId && isOpen(t)).length : 0;
 
   const toggleTask = (task: Task) => {
     if (navigator.vibrate) navigator.vibrate(8);
@@ -136,10 +133,8 @@ export const TodayScreen: React.FC = () => {
         </a>
       </header>
 
-      <SpaceSwitch className="mb-5" />
-
       <div className="flex flex-col gap-6">
-        {isModuleVisible('mentalload') && <section className="bg-white rounded-2xl p-4 flex flex-col gap-3">
+        <section className="bg-white rounded-2xl p-4 flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-[15px] font-semibold text-workspace-text">How’s your energy?</h2>
             {energy && <span className="text-[13px] text-[#5C6169] shrink-0">Logged {format(energy.at, 'HH:mm')}</span>}
@@ -161,9 +156,9 @@ export const TodayScreen: React.FC = () => {
               );
             })}
           </div>
-        </section>}
+        </section>
 
-        {isModuleVisible('tasks') && <Section title="Focus" link={{ label: openCount > 0 ? `All ${openCount}` : 'All tasks', hash: '#tasks' }}>
+        <Section title="Focus" link={{ label: openCount > 0 ? `All ${openCount}` : 'All tasks', hash: '#tasks' }}>
           <div className="bg-white rounded-2xl overflow-hidden">
             {tasks === null && <div className="h-14 px-4 flex items-center text-[15px] text-[#5C6169]">Loading…</div>}
             {tasks !== null && focus.length === 0 && (
@@ -205,9 +200,9 @@ export const TodayScreen: React.FC = () => {
               );
             })}
           </div>
-        </Section>}
+        </Section>
 
-        {isModuleVisible('checklist') && <Section title="Habits" link={{ label: 'Edit', hash: '#checklist' }}>
+        <Section title="Habits" link={{ label: 'Edit', hash: '#checklist' }}>
           {habits === null && <div className="text-[15px] text-[#5C6169] px-1">Loading…</div>}
           {habits !== null && habits.items.length === 0 && (
             <a href="#checklist" className="bg-white rounded-2xl px-4 py-4 text-[15px] text-[#5C6169] flex items-center justify-between">
@@ -236,9 +231,9 @@ export const TodayScreen: React.FC = () => {
               ))}
             </div>
           )}
-        </Section>}
+        </Section>
 
-        {isModuleVisible('worklog') && <section className="bg-white rounded-2xl p-4 flex items-center justify-between gap-3">
+        <section className="bg-white rounded-2xl p-4 flex items-center justify-between gap-3">
           <div>
             <p className="text-sm text-[#5C6169]">Logged today</p>
             <p className="text-2xl font-extrabold text-workspace-text">
@@ -251,7 +246,7 @@ export const TodayScreen: React.FC = () => {
           >
             Log work
           </a>
-        </section>}
+        </section>
       </div>
     </div>
   );
