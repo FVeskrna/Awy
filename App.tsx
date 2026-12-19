@@ -9,7 +9,6 @@ import { AccountSettings } from './components/AccountSettings';
 import { AppGrid } from './components/AppGrid';
 import { globalCommandRegistry } from './services/globalCommandRegistry';
 import { DeviceProvider } from './context/DeviceContext';
-import { SpaceProvider } from './context/SpaceContext';
 import { LayoutSwitcher } from './components/LayoutSwitcher';
 import { useDevice } from './hooks/useDevice';
 import { TodayScreen } from './components/mobile/TodayScreen';
@@ -126,9 +125,7 @@ const Shell: React.FC = () => {
 const AppContent: React.FC = () => {
   return (
     <ProtectedRoute>
-      <SpaceProvider>
-        <Shell />
-      </SpaceProvider>
+      <Shell />
     </ProtectedRoute>
   );
 };

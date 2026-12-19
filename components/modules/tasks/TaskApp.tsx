@@ -12,7 +12,6 @@ import { useMobileLayout } from '../../../context/MobileLayoutContext';
 import { Task, TaskPriority, TaskStatus } from '../../../types';
 import { useDevice } from '../../../hooks/useDevice';
 import { TaskListMobile, TaskTabsMobile, TaskEditorSheet, TaskDraft, isTaskClosed } from './TaskMobile';
-import { useSpace } from '../../../context/SpaceContext';
 
 // The old `TASK - ${1000..9999}` scheme had only 9,000 values, so new tasks could overwrite old ones.
 const generateId = () => `TASK-${typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -123,7 +122,6 @@ const StatusBadge: React.FC<{ status: TaskStatus; onChange: (s: TaskStatus) => v
 
 export const TaskApp: React.FC = () => {
   const { isMobile } = useDevice();
-  const { isVisible: inSpace, active: activeSpace } = useSpace();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [activeTab, setActiveTab] = useState<string>('next');
   const [categories, setCategories] = useState<string[]>([]);
@@ -207,17 +205,8 @@ export const TaskApp: React.FC = () => {
     setIsCategoryModalOpen(false);
   };
 
-  // Work / Personal: categories (and their tasks) from the other space are hidden.
-  const visibleCategories = useMemo(() => categories.filter(c => inSpace('taskCategories', c)), [categories, inSpace]);
-  const spaceTasks = useMemo(() => tasks.filter(t => inSpace('taskCategories', t.category)), [tasks, inSpace]);
-
-  // If the open category tab belongs to the other space, fall back to Next.
-  useEffect(() => {
-    if (!['next', 'someday', 'completed'].includes(activeTab) && !inSpace('taskCategories', activeTab)) setActiveTab('next');
-  }, [activeSpace, activeTab, inSpace]);
-
   const filteredTasks = useMemo(() => {
-    const matches = spaceTasks.filter(t => {
+    const matches = tasks.filter(t => {
       if (activeTab === 'completed') return t.status === 'done' || t.status === 'wont_do';
       if (activeTab === 'someday') return t.status === 'todo' && !t.dueDate;
       if (activeTab === 'next') return t.status !== 'done' && t.status !== 'wont_do';
@@ -227,7 +216,7 @@ export const TaskApp: React.FC = () => {
     const pinned = matches.filter(t => t.isFocused).sort((a, b) => b.createdAt - a.createdAt);
     const rest = matches.filter(t => !t.isFocused).sort((a, b) => b.createdAt - a.createdAt);
     return [...pinned, ...rest];
-  }, [spaceTasks, activeTab]);
+  }, [tasks, activeTab]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -248,7 +237,7 @@ export const TaskApp: React.FC = () => {
     setIsModalOpen(false);
   };
 
-  const openCount = spaceTasks.filter(t => !isTaskClosed(t)).length;
+  const openCount = tasks.filter(t => !isTaskClosed(t)).length;
   const categoryTab = activeTab !== 'next' && activeTab !== 'someday' && activeTab !== 'completed' ? activeTab : '';
 
   const openNewTask = () => {
@@ -307,7 +296,7 @@ export const TaskApp: React.FC = () => {
           }
         >
           <div role="tablist" aria-label="Task lists" className="contents">
-            <TaskTabsMobile activeTab={activeTab} categories={visibleCategories} onTab={setActiveTab} onAddCategory={promptCategory} />
+            <TaskTabsMobile activeTab={activeTab} categories={categories} onTab={setActiveTab} onAddCategory={promptCategory} />
           </div>
         </ModuleHeader>
         <TaskListMobile
@@ -324,7 +313,7 @@ export const TaskApp: React.FC = () => {
           open={isModalOpen}
           task={editingTask}
           defaultCategory={categoryTab || undefined}
-          categories={visibleCategories}
+          categories={categories}
           onOpenChange={setIsModalOpen}
           onSave={saveDraft}
           onDelete={task => {
@@ -376,7 +365,7 @@ export const TaskApp: React.FC = () => {
             <CheckCircle size={14} /> Completed
           </button>
           <div className="h-6 w-px bg-workspace-border/50 mx-2" />
-          {visibleCategories.map(cat => (
+          {categories.map(cat => (
             <button key={cat} onClick={() => setActiveTab(cat)} className={`px-5 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 ${activeTab === cat ? 'bg-workspace-accent text-white shadow-lg shadow-workspace-accent/20' : 'bg-white text-workspace-secondary hover:bg-workspace-selection hover:text-workspace-text'}`}>
               <LayoutList size={14} /> {cat}
             </button>
@@ -501,7 +490,7 @@ export const TaskApp: React.FC = () => {
                 <label className="text-[9px] font-black text-workspace-secondary uppercase tracking-widest">Category</label>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => setFormCategory('')} className={`px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider border transition-all ${!formCategory ? 'bg-workspace-text text-white border-workspace-text' : 'bg-white border-workspace-border text-workspace-secondary hover:border-workspace-accent'}`}>None</button>
-                  {visibleCategories.map(cat => (
+                  {categories.map(cat => (
                     <button type="button" key={cat} onClick={() => setFormCategory(cat)} className={`px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider border transition-all ${formCategory === cat ? 'bg-workspace-text text-white border-workspace-text' : 'bg-white border-workspace-border text-workspace-secondary hover:border-workspace-accent'}`}>{cat}</button>
                   ))}
                   <button type="button" onClick={() => setIsCategoryModalOpen(true)} className="px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-dashed border-workspace-border text-workspace-secondary hover:border-workspace-accent hover:text-workspace-accent hover:bg-workspace-sidebar transition-all">+ New</button>

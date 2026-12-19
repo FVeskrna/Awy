@@ -1,6 +1,5 @@
 import React from 'react';
 import { getAllModules } from '../services/moduleRegistry';
-import { useSpace } from '../context/SpaceContext';
 import { ViewState } from '../types';
 
 interface AppGridProps {
@@ -8,8 +7,7 @@ interface AppGridProps {
 }
 
 export const AppGrid: React.FC<AppGridProps> = ({ onNavigate }) => {
-    const { isModuleVisible } = useSpace();
-    const modules = getAllModules().filter(m => isModuleVisible(m.id));
+    const modules = getAllModules();
 
     return (
         <div className="p-6 h-full bg-workspace-canvas">

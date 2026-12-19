@@ -6,7 +6,6 @@ import { taskService } from '../../services/taskService';
 import { noteService } from '../../services/noteService';
 import { fridgeService } from '../../services/fridgeService';
 import { useAuth } from '../../services/authContext';
-import { useSpace } from '../../context/SpaceContext';
 import { FolderType, Task, TaskPriority } from '../../types';
 
 export type CaptureType = 'task' | 'note' | 'snippet' | 'gift' | 'worklog' | 'receipt';
@@ -70,7 +69,6 @@ interface CaptureSheetProps {
 
 export const CaptureSheet: React.FC<CaptureSheetProps> = ({ open, onOpenChange, initialType, onSaved }) => {
   const { user } = useAuth();
-  const { isModuleVisible, isVisible: inSpace } = useSpace();
   const [type, setType] = useState<CaptureType>(initialType);
   const [text, setText] = useState('');
   const [due, setDue] = useState('');
@@ -94,7 +92,7 @@ export const CaptureSheet: React.FC<CaptureSheetProps> = ({ open, onOpenChange, 
     if (!open || type !== 'note' || folders.length > 0) return;
     noteService.getFolders().then(f => {
       setFolders(f);
-      if (!folder) setFolder(f.find(x => inSpace('noteFolders', x.id))?.id || f[0]?.id || 'Personal');
+      if (!folder) setFolder(f[0]?.id || 'Personal');
     }).catch(() => {});
   }, [open, type, folders.length, folder]);
 
@@ -186,7 +184,7 @@ export const CaptureSheet: React.FC<CaptureSheetProps> = ({ open, onOpenChange, 
             <div className="flex flex-col gap-2.5">
               <span className="text-sm font-semibold text-[#5C6169]">Save as</span>
               <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Type">
-                {TYPES.filter(t => t.id === type || isModuleVisible(viewForCaptureType[t.id])).map(t => (
+                {TYPES.map(t => (
                   <button key={t.id} role="radio" aria-checked={type === t.id} onClick={() => setType(t.id)} className={chip(type === t.id)}>
                     {t.label}
                   </button>
@@ -237,7 +235,7 @@ export const CaptureSheet: React.FC<CaptureSheetProps> = ({ open, onOpenChange, 
               <label className="flex items-center justify-between gap-3 min-h-[52px] px-4 rounded-2xl border border-workspace-border">
                 <span className="text-base text-workspace-text">Folder</span>
                 <select value={folder} onChange={e => setFolder(e.target.value)} className="bg-transparent text-base font-semibold text-workspace-accent outline-none text-right">
-                  {folders.filter(f => f.id === folder || inSpace('noteFolders', f.id)).map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  {folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </select>
               </label>
             )}
