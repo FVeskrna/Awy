@@ -1,5 +1,5 @@
 import React, { ReactNode } from 'react';
-import { ChevronLeft, LucideIcon } from 'lucide-react';
+import { LucideIcon } from 'lucide-react';
 import { useDevice } from '../hooks/useDevice';
 
 interface ModuleHeaderProps {
@@ -9,6 +9,8 @@ interface ModuleHeaderProps {
     actionButton?: ReactNode;
     children?: ReactNode; // For middle content or secondary actions
     className?: string;
+    /** Phone only: replaces the title row, e.g. with a search field while searching. */
+    mobileTitleRow?: ReactNode;
 }
 
 export const ModuleHeader: React.FC<ModuleHeaderProps> = ({
@@ -17,34 +19,26 @@ export const ModuleHeader: React.FC<ModuleHeaderProps> = ({
     icon: Icon,
     actionButton,
     children,
-    className = ''
+    className = '',
+    mobileTitleRow,
 }) => {
     const { isMobile } = useDevice();
 
     if (isMobile) {
-        // Phone layout: an "up" link back to Today, a large title, the primary action top-right,
-        // and secondary controls (search, filters, pagers) on their own scrollable row so nothing
-        // is pushed off-screen.
+        // Phone layout: navigation lives in the bottom tab bar, so the header spends its space on
+        // the module itself: one compact row (title + the module's actions) and, below it, the
+        // module's controls (filters, categories, pagers). Modules scroll their own body, so this
+        // header stays pinned at the top.
         return (
             <header className={`shrink-0 bg-white border-b border-workspace-border/30 z-10 pt-safe ${className}`}>
-                <div className="flex items-center justify-between gap-2 px-2 min-h-[48px]">
-                    <a
-                        href="#dashboard"
-                        className="flex items-center gap-0.5 h-11 pl-1 pr-3 text-[17px] text-workspace-accent active:opacity-60"
-                    >
-                        <ChevronLeft size={24} strokeWidth={2.25} />
-                        Today
-                    </a>
-                    {actionButton && <div className="flex items-center gap-2 pr-2 min-w-0">{actionButton}</div>}
-                </div>
-                <div className="px-4 pb-3">
-                    <h1 className="text-[28px] leading-tight font-extrabold tracking-tight text-workspace-text break-words">{title}</h1>
-                    <div className="text-[13px] font-medium text-workspace-secondary mt-0.5 flex items-center gap-1.5 flex-wrap">
-                        {subtitle}
+                {mobileTitleRow ?? (
+                    <div className="flex items-center justify-between gap-3 pl-4 pr-3 min-h-[52px]">
+                        <h1 className="text-[22px] leading-tight font-extrabold tracking-tight text-workspace-text truncate">{title}</h1>
+                        {actionButton && <div className="flex items-center gap-1 shrink-0">{actionButton}</div>}
                     </div>
-                </div>
+                )}
                 {children && (
-                    <div className="px-4 pb-3 flex items-center gap-2 overflow-x-auto no-scrollbar [&>*]:shrink-0 [&>*]:!mr-0">
+                    <div className="px-4 pb-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar [&>*]:shrink-0 [&>*]:!mr-0">
                         {children}
                     </div>
                 )}

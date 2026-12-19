@@ -15,7 +15,7 @@ import { ModuleHeader } from '../../ModuleHeader';
 import { MarkdownEditor } from '../../notes/MarkdownEditor';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { useDevice } from '../../../hooks/useDevice';
-import { NoteListMobile, NoteEditorMobile } from './NotesMobile';
+import { NoteListMobile, NoteEditorMobile, NoteFoldersMobile, NoteSearchRow } from './NotesMobile';
 
 const NoteCard: React.FC<{
   note: Note;
@@ -52,6 +52,7 @@ const NoteCard: React.FC<{
 export const NotesApp: React.FC = () => {
   const { user } = useAuth();
   const { isMobile } = useDevice();
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]);
   const [folders, setFolders] = useState<FolderType[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string>('all');
@@ -274,27 +275,27 @@ export const NotesApp: React.FC = () => {
           title={activeFolderId === 'all' ? 'Notes' : folderName}
           subtitle={`${noteCount} ${noteCount === 1 ? 'note' : 'notes'}`}
           icon={Grid}
+          mobileTitleRow={isSearchOpen ? (
+            <NoteSearchRow query={searchQuery} onQuery={setSearchQuery} onCancel={() => { setSearchQuery(''); setIsSearchOpen(false); }} />
+          ) : undefined}
           actionButton={
-            <button onClick={() => handleOpenModal()} aria-label="New note" className="w-11 h-11 rounded-full bg-workspace-accent text-white flex items-center justify-center active:scale-95 transition-transform">
-              <Plus size={22} strokeWidth={2.6} />
-            </button>
+            <>
+              <button onClick={() => setIsSearchOpen(true)} aria-label="Search notes" className="w-11 h-11 rounded-full text-workspace-accent flex items-center justify-center active:bg-workspace-selection">
+                <Search size={22} strokeWidth={2.2} />
+              </button>
+              <button onClick={() => handleOpenModal()} aria-label="New note" className="w-11 h-11 rounded-full bg-workspace-accent text-white flex items-center justify-center active:scale-95 transition-transform">
+                <Plus size={22} strokeWidth={2.6} />
+              </button>
+            </>
           }
         >
-          <label className="flex items-center gap-2 h-11 w-[calc(100vw-32px)] px-4 rounded-xl bg-[#F1F2F4]">
-            <Search size={18} className="text-[#5C6169] shrink-0" />
-            <span className="sr-only">Search notes</span>
-            <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search notes" inputMode="search" enterKeyHint="search" className="flex-1 min-w-0 bg-transparent outline-none text-base" />
-            {searchQuery && <button onClick={() => setSearchQuery('')} aria-label="Clear search" className="text-[#8A8F96]"><X size={18} /></button>}
-          </label>
+          <NoteFoldersMobile folders={folders} activeFolderId={activeFolderId} onFolder={setActiveFolderId} onAddFolder={() => setIsFolderModalOpen(true)} />
         </ModuleHeader>
         <NoteListMobile
           pinned={filteredNotes.pinned}
           rest={filteredNotes.rest}
           folders={folders}
-          activeFolderId={activeFolderId}
           hasSearch={!!searchQuery}
-          onFolder={setActiveFolderId}
-          onAddFolder={() => setIsFolderModalOpen(true)}
           onOpen={note => handleOpenModal(note)}
         />
         {isModalOpen && (

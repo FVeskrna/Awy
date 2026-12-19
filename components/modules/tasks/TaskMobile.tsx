@@ -28,39 +28,48 @@ const chipClass = (active: boolean) =>
     active ? 'bg-workspace-text text-white' : 'bg-white border border-workspace-border text-workspace-text'
   }`;
 
-// ---------- list ----------
+// ---------- list tabs (rendered in the pinned header) ----------
 
-interface TaskListMobileProps {
-  tasks: Task[];
+interface TaskTabsMobileProps {
   activeTab: string;
   categories: string[];
   onTab: (tab: string) => void;
-  onToggle: (task: Task) => void;
-  onOpen: (task: Task) => void;
   onAddCategory: () => void;
 }
 
-export const TaskListMobile: React.FC<TaskListMobileProps> = ({ tasks, activeTab, categories, onTab, onToggle, onOpen, onAddCategory }) => {
+export const TaskTabsMobile: React.FC<TaskTabsMobileProps> = ({ activeTab, categories, onTab, onAddCategory }) => {
   const tabs = [
     { id: 'next', label: 'Next' },
     { id: 'someday', label: 'Someday' },
     { id: 'completed', label: 'Done' },
     ...categories.map(c => ({ id: c, label: c })),
   ];
-
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[#F7F8FA]">
-      <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 py-3" role="tablist" aria-label="Task lists">
-        {tabs.map(t => (
-          <button key={t.id} role="tab" aria-selected={activeTab === t.id} onClick={() => onTab(t.id)} className={chipClass(activeTab === t.id)}>
-            {t.label}
-          </button>
-        ))}
-        <button onClick={onAddCategory} aria-label="New category" className="shrink-0 w-10 h-10 rounded-full border border-dashed border-workspace-border text-[#5C6169] flex items-center justify-center">
-          <Plus size={18} />
+    <>
+      {tabs.map(t => (
+        <button key={t.id} role="tab" aria-selected={activeTab === t.id} onClick={() => onTab(t.id)} className={chipClass(activeTab === t.id)}>
+          {t.label}
         </button>
-      </div>
+      ))}
+      <button onClick={onAddCategory} aria-label="New category" className="shrink-0 w-10 h-10 rounded-full border border-dashed border-workspace-border text-[#5C6169] flex items-center justify-center">
+        <Plus size={18} />
+      </button>
+    </>
+  );
+};
 
+// ---------- list ----------
+
+interface TaskListMobileProps {
+  tasks: Task[];
+  activeTab: string;
+  onToggle: (task: Task) => void;
+  onOpen: (task: Task) => void;
+}
+
+export const TaskListMobile: React.FC<TaskListMobileProps> = ({ tasks, activeTab, onToggle, onOpen }) => {
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[#F7F8FA] pt-3">
       {tasks.length === 0 ? (
         <div className="mx-4 mt-2 py-12 rounded-2xl bg-white flex flex-col items-center gap-3 text-center px-6">
           <CheckSquare size={32} className="text-[#C4C8CE]" />

@@ -324,10 +324,16 @@ export const GiftsApp: React.FC = () => {
   } = useGifts();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isAddingPerson, setIsAddingPerson] = useState(false);
   // Text handed over from Capture (#gifts?action=create&text=...). The nonce remounts the add form.
   const [prefill, setPrefill] = useState<{ text: string; nonce: number } | null>(null);
   const ideaInputRef = useRef<HTMLInputElement | null>(null);
   const personInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Phone: the header's "+" opens the add-person field; focus it straight away.
+  useEffect(() => {
+    if (isAddingPerson) personInputRef.current?.focus();
+  }, [isAddingPerson]);
 
   const selected = useMemo(
     () => recipients.find(r => r.id === selectedId) ?? recipients[0] ?? null,
@@ -451,37 +457,42 @@ export const GiftsApp: React.FC = () => {
     </div>
   );
 
-  // ---- Mobile: people as chips above the list ----
+  // ---- Mobile: people as pinned header controls, ideas scroll below ----
   if (isMobile) {
+    const chip = (active: boolean) =>
+      `shrink-0 h-10 px-4 rounded-full text-[15px] font-semibold transition-transform active:scale-95 ${
+        active ? 'bg-workspace-text text-white' : 'bg-white border border-workspace-border text-workspace-text'
+      }`;
     return (
-      <div className="flex flex-col h-full bg-workspace-canvas overflow-y-auto no-scrollbar">
-        <ModuleHeader
-          title="Gift Ideas"
-          subtitle={`${recipients.length} ${recipients.length === 1 ? 'person' : 'people'} · ${totalIdeas} ${totalIdeas === 1 ? 'idea' : 'ideas'}`}
-          icon={Gift}
-        />
-        <div className="px-4 pt-4 pb-3">
-          <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1">
+      <div className="flex flex-col h-full bg-workspace-canvas">
+        <ModuleHeader title="Gift Ideas" subtitle="" icon={Gift}>
+          <div role="tablist" aria-label="People" className="contents">
             {recipients.map(r => (
-              <button
-                key={r.id}
-                onClick={() => setSelectedId(r.id)}
-                className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-bold border transition-all ${
-                  selected?.id === r.id
-                    ? 'bg-workspace-accent text-white border-workspace-accent'
-                    : 'bg-white text-workspace-text border-workspace-border'
-                }`}
-              >
+              <button key={r.id} role="tab" aria-selected={selected?.id === r.id} onClick={() => setSelectedId(r.id)} className={chip(selected?.id === r.id)}>
                 {r.name}
-                <span className={`ml-1.5 ${selected?.id === r.id ? 'text-white/70' : 'text-workspace-secondary'}`}>{r.ideas.length}</span>
+                <span className={`ml-1.5 font-medium ${selected?.id === r.id ? 'text-white/70' : 'text-[#5C6169]'}`}>{r.ideas.length}</span>
               </button>
             ))}
           </div>
-          <div className="mt-3">
-            <AddPersonForm onAdd={handleAddPerson} inputRef={personInputRef} />
-          </div>
+          <button
+            onClick={() => setIsAddingPerson(true)}
+            aria-label="Add a person"
+            className="shrink-0 w-10 h-10 rounded-full border border-dashed border-workspace-border text-[#5C6169] flex items-center justify-center"
+          >
+            <Plus size={18} />
+          </button>
+        </ModuleHeader>
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-4 pb-6">
+          {isAddingPerson && (
+            <div className="mb-4 flex items-center gap-2">
+              <div className="flex-1 min-w-0">
+                <AddPersonForm onAdd={name => { handleAddPerson(name); setIsAddingPerson(false); }} inputRef={personInputRef} />
+              </div>
+              <button onClick={() => setIsAddingPerson(false)} className="h-11 px-1 text-base font-semibold text-workspace-accent shrink-0">Cancel</button>
+            </div>
+          )}
+          {ideasPanel}
         </div>
-        <div className="px-4 pb-6">{ideasPanel}</div>
       </div>
     );
   }
