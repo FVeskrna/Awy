@@ -1,15 +1,17 @@
 import React from 'react';
 import { Check, Copy, Wrench } from 'lucide-react';
-import { ToolDefinition } from '../../../../config/toolRegistry';
+import { ToolDefinition } from '../../../config/toolRegistry';
 import { useClipboard } from '../hooks/useClipboard';
 import { ModuleHeader } from '../../ModuleHeader';
 
 interface ToolHeaderProps {
     tool: ToolDefinition;
     copyContent?: string;
+    /** Extra controls (e.g. view toggles), shown beside the action on desktop and in the controls row on phones. */
+    children?: React.ReactNode;
 }
 
-export const ToolHeader: React.FC<ToolHeaderProps> = ({ tool, copyContent }) => {
+export const ToolHeader: React.FC<ToolHeaderProps> = ({ tool, copyContent, children }) => {
     const { copied, copy } = useClipboard();
 
     return (
@@ -28,6 +30,8 @@ export const ToolHeader: React.FC<ToolHeaderProps> = ({ tool, copyContent }) => 
                     <span>{copied ? 'COPIED' : 'COPY BUFFER'}</span>
                 </button>
             ) : undefined}
-        />
+        >
+            {children}
+        </ModuleHeader>
     );
 };
