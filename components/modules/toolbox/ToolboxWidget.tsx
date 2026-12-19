@@ -1,17 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { Pin } from 'lucide-react';
 import { toolRegistry } from '../../../config/toolRegistry';
-import { getPinnedToolIds } from './ToolboxApp';
+import { getLocalPins, loadPins, PINS_CHANGED_EVENT } from '../../../services/toolboxPinsService';
 
 export const ToolboxWidget: React.FC<{ isEditMode: boolean }> = ({ isEditMode }) => {
     const [pinnedIds, setPinnedIds] = useState<string[]>([]);
 
     useEffect(() => {
-        setPinnedIds(getPinnedToolIds());
-        // Re-read when storage changes (e.g. user pins a tool in the ToolboxApp)
-        const onStorage = () => setPinnedIds(getPinnedToolIds());
-        window.addEventListener('storage', onStorage);
-        return () => window.removeEventListener('storage', onStorage);
+        setPinnedIds(getLocalPins());
+        loadPins().then(setPinnedIds).catch(() => {});
+        // Re-read when pins change here or in another tab.
+        const onChange = () => setPinnedIds(getLocalPins());
+        window.addEventListener('storage', onChange);
+        window.addEventListener(PINS_CHANGED_EVENT, onChange);
+        return () => {
+            window.removeEventListener('storage', onChange);
+            window.removeEventListener(PINS_CHANGED_EVENT, onChange);
+        };
     }, []);
 
     const pinnedTools = pinnedIds

@@ -1,11 +1,12 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ToolHeader } from '../shared/ToolHeader';
-import { usePersistentState } from '../hooks/usePersistentState';
 import { toolRegistry } from '../../../config/toolRegistry';
 
 export const JwtTool: React.FC = () => {
     const tool = toolRegistry.find(t => t.id === 'jwt')!;
-    const [jwt, setJwt] = usePersistentState('jwt_input', '');
+    // Tokens are credentials: keep them in memory only, never in browser storage.
+    const [jwt, setJwt] = useState('');
+    useEffect(() => { localStorage.removeItem('tool_jwt_input'); }, []); // drop tokens saved by older versions
 
     const decoded = useMemo(() => {
         if (!jwt) return null;

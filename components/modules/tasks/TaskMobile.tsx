@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Check, Pin, Brain, Trash2, Plus, CheckSquare, Repeat } from 'lucide-react';
 import { RepeatPreset, REPEAT_PRESETS, describeRule, presetOf } from '../../../lib/recurrence';
+import { findCategory } from '../../../lib/taskCategories';
 import { addDays, format, isPast, isToday, isTomorrow, parseISO } from 'date-fns';
 import { Task, TaskPriority, TaskStatus } from '../../../types';
 
@@ -180,8 +181,10 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
   const addCategory = () => {
     const name = newCategory?.trim();
     if (name) {
-      onCreateCategory(name);
-      set('category', name);
+      // Reuse an existing category that differs only in capitals ("AWY" -> "Awy").
+      const existing = findCategory(categories, name);
+      if (!existing) onCreateCategory(name);
+      set('category', existing ?? name);
     }
     setNewCategory(null);
   };

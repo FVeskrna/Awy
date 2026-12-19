@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Whiteboard, WhiteboardItem } from '../types';
 import { supabase } from '../../../../lib/supabase';
 import { useAuth } from '../../../../services/authContext';
+import { readUserData, writeUserData } from '../../../../lib/userStorage';
 
 const STORAGE_KEY = 'awy_whiteboards';
 
@@ -9,18 +10,9 @@ const STORAGE_KEY = 'awy_whiteboards';
 // localStorage still updates synchronously — local-first behaviour is unchanged.
 const SYNC_DEBOUNCE_MS = 800;
 
-function loadFromStorage(): Whiteboard[] {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveToStorage(whiteboards: Whiteboard[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(whiteboards));
-}
+// This account's local copy (see lib/userStorage): never shared with another account on the device.
+const loadFromStorage = (userId?: string | null): Whiteboard[] => readUserData<Whiteboard[]>(STORAGE_KEY, userId) ?? [];
+const saveToStorage = (userId: string | null | undefined, whiteboards: Whiteboard[]) => writeUserData(STORAGE_KEY, userId, whiteboards);
 
 function toDbItem(item: WhiteboardItem, boardId: string, idx: number) {
   return {
@@ -192,7 +184,8 @@ export function useWhiteboards() {
   useEffect(() => flushSync, [flushSync]);
 
   useEffect(() => {
-    const local = loadFromStorage();
+    remoteReady.current = false;
+    const local = loadFromStorage(user?.uid);
     // Migrate any boards missing zIndex
     const migrated = local.map(w => ({ ...w, items: migrateItems(w.items) }));
     setWhiteboards(migrated);
@@ -219,7 +212,7 @@ export function useWhiteboards() {
               .filter(Boolean) as WhiteboardItem[],
           }));
           setWhiteboards(remote);
-          saveToStorage(remote);
+          saveToStorage(user.uid, remote);
         }
         setLoading(false);
       });
@@ -228,7 +221,7 @@ export function useWhiteboards() {
   const persist = useCallback(
     (updated: Whiteboard[]) => {
       setWhiteboards(updated);
-      saveToStorage(updated);
+      saveToStorage(user?.uid, updated);
       if (user?.uid) scheduleSync(updated);
     },
     [user?.uid, scheduleSync]

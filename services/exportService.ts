@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { isOwnLocalKey } from '../lib/userStorage';
 
 /** Every table AWY stores your data in. Row-level security limits each one to your own rows. */
 export const EXPORT_TABLES = [
@@ -33,10 +34,10 @@ async function exportTable(table: string): Promise<{ rows: unknown[] } | { error
 }
 
 /** Data some modules keep only in this browser (e.g. Gift Ideas before its tables exist). */
-function localData(): Record<string, unknown> {
+function localData(userId: string): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(localStorage)) {
-    if (!key.startsWith('awy_') || key.startsWith('awy_cache:')) continue;
+    if (!key.startsWith('awy_') || key.startsWith('awy_cache:') || !isOwnLocalKey(key, userId)) continue;
     const raw = localStorage.getItem(key);
     try {
       out[key] = raw === null ? null : JSON.parse(raw);
@@ -80,7 +81,7 @@ export async function exportAllData(): Promise<ExportSummary> {
     exportedAt,
     user: { id: session.user.id, email: session.user.email ?? null },
     tables,
-    localData: localData(),
+    localData: localData(session.user.id),
   };
 
   const fileName = `awy-export-${exportedAt.slice(0, 10)}.json`;

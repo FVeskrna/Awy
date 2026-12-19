@@ -2,15 +2,10 @@ import React, { Suspense, useState, useEffect } from 'react';
 import { Wrench, ChevronLeft, Loader2, Pin } from 'lucide-react';
 import { toolRegistry } from '../../../config/toolRegistry';
 
-const PINNED_KEY = 'toolbox_pinned_tools';
+import { getLocalPins, loadPins, savePins } from '../../../services/toolboxPinsService';
 
-export const getPinnedToolIds = (): string[] => {
-    try { return JSON.parse(localStorage.getItem(PINNED_KEY) || '[]'); } catch { return []; }
-};
-
-const savePinnedToolIds = (ids: string[]) => {
-    localStorage.setItem(PINNED_KEY, JSON.stringify(ids));
-};
+/** Kept for the widget: this device's copy of the pinned tools (synced copy loads separately). */
+export const getPinnedToolIds = getLocalPins;
 
 export const ToolboxApp: React.FC = () => {
     // Persistent state for last used tool
@@ -22,7 +17,9 @@ export const ToolboxApp: React.FC = () => {
         return localStorage.getItem('toolbox_last_active_tool') || 'json';
     });
     const [showMobileMenu, setShowMobileMenu] = useState(true);
-    const [pinnedIds, setPinnedIds] = useState<string[]>(getPinnedToolIds);
+    const [pinnedIds, setPinnedIds] = useState<string[]>(getLocalPins);
+    // Pins are synced per user; refresh from Supabase after showing this device's copy.
+    useEffect(() => { loadPins().then(setPinnedIds).catch(() => {}); }, []);
 
     const togglePin = (id: string, e: React.MouseEvent) => {
         e.stopPropagation();
@@ -30,7 +27,7 @@ export const ToolboxApp: React.FC = () => {
             ? pinnedIds.filter(p => p !== id)
             : [...pinnedIds, id];
         setPinnedIds(next);
-        savePinnedToolIds(next);
+        savePins(next);
     };
 
     const sortedTools = [...toolRegistry].sort((a, b) => {

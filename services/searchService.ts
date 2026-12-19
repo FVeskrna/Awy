@@ -7,6 +7,8 @@ import { habitService } from './habitService';
 import { assetService } from './assetService';
 import { worklogService } from './worklogService';
 import { SearchDoc, plainText } from '../lib/search';
+import { supabase } from '../lib/supabase';
+import { readUserData } from '../lib/userStorage';
 import type { GiftRecipient } from '../components/modules/gifts/types';
 import type { Whiteboard } from '../components/modules/whiteboard/types';
 
@@ -23,13 +25,10 @@ const shortDate = (iso?: string) => {
   try { return format(parseISO(iso), 'd MMM yyyy'); } catch { return ''; }
 };
 
-const readLocal = <T,>(key: string): T | null => {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
-    return null;
-  }
+/** This account's local copy of a module that stores its data locally first (Gift Ideas, Whiteboard). */
+const readLocal = async <T,>(key: string): Promise<T | null> => {
+  const { data: { session } } = await supabase.auth.getSession();
+  return readUserData<T>(key, session?.user?.id);
 };
 
 const enc = encodeURIComponent;
@@ -78,7 +77,7 @@ async function snippetDocs(): Promise<SearchDoc[]> {
 }
 
 async function giftDocs(): Promise<SearchDoc[]> {
-  const recipients = readLocal<GiftRecipient[]>('awy_gift_ideas') ?? [];
+  const recipients = (await readLocal<GiftRecipient[]>('awy_gift_ideas')) ?? [];
   const docs: SearchDoc[] = [];
   for (const r of recipients) {
     docs.push({
@@ -105,7 +104,7 @@ async function giftDocs(): Promise<SearchDoc[]> {
 }
 
 async function boardDocs(): Promise<SearchDoc[]> {
-  const boards = readLocal<Whiteboard[]>('awy_whiteboards') ?? [];
+  const boards = (await readLocal<Whiteboard[]>('awy_whiteboards')) ?? [];
   return boards.map(b => {
     const stickies = b.items.filter(i => i.type === 'sticky').map(i => (i as { content: string }).content).filter(Boolean);
     return {

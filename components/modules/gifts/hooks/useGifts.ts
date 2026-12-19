@@ -2,22 +2,14 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { GiftIdea, GiftRecipient } from '../types';
 import { supabase } from '../../../../lib/supabase';
 import { useAuth } from '../../../../services/authContext';
+import { readUserData, writeUserData } from '../../../../lib/userStorage';
 
 const STORAGE_KEY = 'awy_gift_ideas';
 const SYNC_DEBOUNCE_MS = 600;
 
-function loadFromStorage(): GiftRecipient[] {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveToStorage(recipients: GiftRecipient[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(recipients));
-}
+// This account's local copy (see lib/userStorage): never shared with another account on the device.
+const loadFromStorage = (userId?: string | null): GiftRecipient[] => readUserData<GiftRecipient[]>(STORAGE_KEY, userId) ?? [];
+const saveToStorage = (userId: string | null | undefined, recipients: GiftRecipient[]) => writeUserData(STORAGE_KEY, userId, recipients);
 
 const newId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -71,7 +63,7 @@ async function syncToSupabase(recipients: GiftRecipient[], userId: string) {
 
 export function useGifts() {
   const { user } = useAuth();
-  const [recipients, setRecipients] = useState<GiftRecipient[]>(loadFromStorage);
+  const [recipients, setRecipients] = useState<GiftRecipient[]>(() => loadFromStorage(user?.uid));
   const [loading, setLoading] = useState(true);
 
   const userIdRef = useRef<string | undefined>(user?.uid);
@@ -108,6 +100,8 @@ export function useGifts() {
   useEffect(() => flushSync, [flushSync]);
 
   useEffect(() => {
+    setRecipients(loadFromStorage(user?.uid));
+    remoteReady.current = false;
     if (!user?.uid) {
       setLoading(false);
       return;
@@ -145,11 +139,11 @@ export function useGifts() {
 
         if (remote.length > 0) {
           setRecipients(remote);
-          saveToStorage(remote);
+          saveToStorage(user.uid, remote);
         } else {
           // Cloud is empty but this device may hold data saved before the
           // tables existed: push it up rather than discarding it.
-          const local = loadFromStorage();
+          const local = loadFromStorage(user.uid);
           if (local.length > 0) scheduleSync(local);
         }
         setLoading(false);
@@ -159,7 +153,7 @@ export function useGifts() {
   const persist = useCallback((updater: (prev: GiftRecipient[]) => GiftRecipient[]) => {
     setRecipients(prev => {
       const next = updater(prev);
-      saveToStorage(next);
+      saveToStorage(userIdRef.current, next);
       scheduleSync(next);
       return next;
     });
