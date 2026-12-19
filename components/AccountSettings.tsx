@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { User, Lock, Mail, Save, LogOut, Check, AlertCircle, X, Database, Download } from 'lucide-react';
+import { User, Lock, Mail, Save, LogOut, Check, AlertCircle, X, Database, Download, Layers } from 'lucide-react';
 import { useAuth } from '../services/authContext';
 import { authService } from '../services/authService';
 import { exportAllData, ExportSummary } from '../services/exportService';
+import { SpacesSettings } from './settings/SpacesSettings';
 
 export const AccountSettings: React.FC = () => {
     const { user, signOutUser } = useAuth();
-    const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'data'>('profile');
+    const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'spaces' | 'data'>('profile');
 
     // Data export state
     const [isExporting, setIsExporting] = useState(false);
@@ -105,6 +106,12 @@ export const AccountSettings: React.FC = () => {
                         className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wide transition-all ${activeTab === 'security' ? 'bg-workspace-selection text-workspace-accent' : 'text-workspace-secondary hover:text-workspace-text hover:bg-workspace-selection/50'}`}
                     >
                         <Lock size={16} /> Security
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('spaces')}
+                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wide transition-all ${activeTab === 'spaces' ? 'bg-workspace-selection text-workspace-accent' : 'text-workspace-secondary hover:text-workspace-text hover:bg-workspace-selection/50'}`}
+                    >
+                        <Layers size={16} /> Spaces
                     </button>
                     <button
                         onClick={() => setActiveTab('data')}
@@ -248,6 +255,8 @@ export const AccountSettings: React.FC = () => {
                             </form>
                         </div>
                     )}
+
+                    {activeTab === 'spaces' && <SpacesSettings />}
 
                     {activeTab === 'data' && (
                         <div className="max-w-lg mx-auto animate-in slide-in-from-right-4 duration-300">

@@ -5,6 +5,8 @@ import { ViewState } from '../types';
 import { getModule } from '../services/moduleRegistry';
 import { AppsMenu } from './AppsMenu';
 import { settingsService } from '../services/settingsService';
+import { useSpace } from '../context/SpaceContext';
+import { SpaceSwitchCompact } from './SpaceSwitch';
 
 interface SidebarProps {
   activeView: ViewState;
@@ -16,6 +18,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
   const [isAppsMenuOpen, setIsAppsMenuOpen] = useState(false);
 
   const { user } = useAuth();
+  const { isModuleVisible } = useSpace();
 
   useEffect(() => {
     let isActive = true;
@@ -72,12 +75,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
           <Command size={24} strokeWidth={2.5} />
         </button>
 
+        <div className="mb-4">
+          <SpaceSwitchCompact />
+        </div>
+
         <div className="w-8 h-[1px] bg-workspace-border/50 mb-4" />
 
         <div className="flex-1 flex flex-col items-center gap-3 overflow-y-auto overflow-x-hidden no-scrollbar w-full px-2">
           {(pinnedIds || []).map((id) => {
             const module = getModule(id);
-            if (!module) return null;
+            if (!module || !isModuleVisible(id)) return null;
 
             const isActive = activeView === module.id;
             const Icon = module.icon;

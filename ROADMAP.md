@@ -20,9 +20,10 @@ You can only make it your single home if it never loses anything and is always t
 - [x] **Safety net for shipping.** Type errors fixed (0); GitHub Actions type-checks, tests and builds every PR and deploys to GitHub Pages on merge to `main` (needs the Supabase repository secrets).
 - [~] **Tests.** Vitest set up; data-safety rules and Gift Ideas parsing covered. Next: services' mapping and Today/Capture logic.
 
-## 2. Personal vs professional
+## 2. Personal vs professional — *done (first version)*
 
-- [ ] **Work / Personal context switch** that filters every module (tasks, notes, snippets, worklog, gifts); optionally follows working hours on desktop.
+- [x] **Work / Personal switch.** All · Work · Personal in the desktop sidebar and on Today (phone), remembered per device. Settings › Spaces assigns modules, Notes folders, Task categories and Snippet tags to Work, Personal or Both; the other side is hidden from lists, Today, widgets, navigation, All apps search and Capture. Needs the `space_map` migration to sync across devices.
+- [ ] **Follow working hours** on desktop (switch to Work automatically during the day).
 
 ## 3. Glue between modules
 

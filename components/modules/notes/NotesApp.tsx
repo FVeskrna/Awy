@@ -16,6 +16,7 @@ import { MarkdownEditor } from '../../notes/MarkdownEditor';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { useDevice } from '../../../hooks/useDevice';
 import { NoteListMobile, NoteEditorMobile, NoteFoldersMobile, NoteSearchRow } from './NotesMobile';
+import { useSpace } from '../../../context/SpaceContext';
 
 const NoteCard: React.FC<{
   note: Note;
@@ -52,6 +53,7 @@ const NoteCard: React.FC<{
 export const NotesApp: React.FC = () => {
   const { user } = useAuth();
   const { isMobile } = useDevice();
+  const { isVisible: inSpace, active: activeSpace } = useSpace();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]);
   const [folders, setFolders] = useState<FolderType[]>([]);
@@ -136,6 +138,7 @@ export const NotesApp: React.FC = () => {
 
   const filteredNotes = useMemo(() => {
     const matches = notes.filter(note => {
+      if (!inSpace('noteFolders', note.category)) return false;
       const matchesSearch = note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         note.content.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesFolder = activeFolderId === 'all' || note.category === activeFolderId;
@@ -144,7 +147,14 @@ export const NotesApp: React.FC = () => {
     const pinned = matches.filter(n => n.isPinned);
     const rest = matches.filter(n => !n.isPinned);
     return { pinned, rest };
-  }, [notes, searchQuery, activeFolderId]);
+  }, [notes, searchQuery, activeFolderId, inSpace]);
+
+  // Work / Personal: folders from the other space (and their notes) are hidden.
+  const visibleFolders = useMemo(() => folders.filter(f => inSpace('noteFolders', f.id)), [folders, inSpace]);
+  const spaceNoteCount = useMemo(() => notes.filter(n => inSpace('noteFolders', n.category)).length, [notes, inSpace]);
+  useEffect(() => {
+    if (activeFolderId !== 'all' && !inSpace('noteFolders', activeFolderId)) setActiveFolderId('all');
+  }, [activeSpace, activeFolderId, inSpace]);
 
   const getActiveNoteId = () => {
     if (editingNote) return editingNote.id;
@@ -198,7 +208,7 @@ export const NotesApp: React.FC = () => {
       setEditingNote(null);
       setFormTitle('');
       setFormContent(initialContent);
-      setFormCategory(activeFolderId === 'all' ? (folders[0]?.id || 'Personal') : activeFolderId);
+      setFormCategory(activeFolderId === 'all' ? (visibleFolders[0]?.id || folders[0]?.id || 'Personal') : activeFolderId);
     }
     setSyncStatus('synced');
     setIsModalOpen(true);
@@ -289,7 +299,7 @@ export const NotesApp: React.FC = () => {
             </>
           }
         >
-          <NoteFoldersMobile folders={folders} activeFolderId={activeFolderId} onFolder={setActiveFolderId} onAddFolder={() => setIsFolderModalOpen(true)} />
+          <NoteFoldersMobile folders={visibleFolders} activeFolderId={activeFolderId} onFolder={setActiveFolderId} onAddFolder={() => setIsFolderModalOpen(true)} />
         </ModuleHeader>
         <NoteListMobile
           pinned={filteredNotes.pinned}
@@ -304,7 +314,7 @@ export const NotesApp: React.FC = () => {
             title={formTitle}
             content={formContent}
             category={formCategory}
-            folders={folders}
+            folders={visibleFolders}
             isPinned={!!editingNote?.isPinned}
             syncStatus={syncStatus}
             onTitle={v => { setFormTitle(v); setSyncStatus('unsaved'); }}
@@ -337,14 +347,14 @@ export const NotesApp: React.FC = () => {
           <button onClick={() => setActiveFolderId('all')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-[13px] font-bold transition-all ${activeFolderId === 'all' ? 'bg-workspace-accent text-white shadow-lg shadow-workspace-accent/20' : 'text-workspace-secondary hover:bg-workspace-selection hover:text-workspace-accent'}`}>
             <FileText size={18} />
             <span className="flex-1 text-left">All Notes</span>
-            <span className={`text-[10px] font-mono ${activeFolderId === 'all' ? 'text-white' : 'opacity-40'}`}>{notes.length}</span>
+            <span className={`text-[10px] font-mono ${activeFolderId === 'all' ? 'text-white' : 'opacity-40'}`}>{spaceNoteCount}</span>
           </button>
           <div className="py-4 px-4 flex items-center justify-between">
             <span className="text-[10px] font-black text-workspace-secondary uppercase tracking-[0.2em] opacity-40">Folders</span>
             <button onClick={() => setIsFolderEditMode(!isFolderEditMode)} className={`p-1.5 rounded-lg transition-all ${isFolderEditMode ? 'bg-workspace-accent text-white shadow-md scale-110' : 'text-workspace-secondary hover:bg-workspace-selection'}`} title="Edit Folders"><Settings2 size={14} /></button>
           </div>
           <div className="space-y-1">
-            {folders.map((folder, idx) => (
+            {folders.map((folder, idx) => (!isFolderEditMode && !inSpace('noteFolders', folder.id)) ? null : (
               <div key={folder.id} onClick={() => !isFolderEditMode && setActiveFolderId(folder.id)} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-[13px] font-bold transition-all relative group ${isFolderEditMode ? 'cursor-default' : 'cursor-pointer'} ${activeFolderId === folder.id && !isFolderEditMode ? 'bg-workspace-selection text-workspace-accent border border-workspace-accent/20' : 'text-workspace-secondary hover:bg-workspace-selection'}`}>
                 {isFolderEditMode ? (
                   <div className="flex items-center gap-1.5 mr-1">
@@ -417,7 +427,7 @@ export const NotesApp: React.FC = () => {
 
         <div className="md:hidden flex items-center gap-2 overflow-x-auto no-scrollbar px-6 pb-2 min-h-[50px]">
           <button onClick={() => setActiveFolderId('all')} className={`flex-shrink-0 px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all ${activeFolderId === 'all' ? 'bg-workspace-accent text-white' : 'bg-white border border-workspace-border text-workspace-secondary'}`}>All</button>
-          {folders.map(folder => (
+          {visibleFolders.map(folder => (
             <button key={folder.id} onClick={() => setActiveFolderId(folder.id)} className={`flex-shrink-0 px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all ${activeFolderId === folder.id ? 'bg-workspace-accent text-white' : 'bg-white border border-workspace-border text-workspace-secondary'}`}>{folder.name}</button>
           ))}
           <button onClick={() => setIsFolderModalOpen(true)} className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-xl border border-dashed border-workspace-border text-workspace-secondary"><Plus size={14} /></button>
@@ -497,7 +507,7 @@ export const NotesApp: React.FC = () => {
                     </div>
                     <h4 className="text-[9px] font-black text-workspace-secondary/50 uppercase tracking-[0.2em] mb-4 flex items-center gap-2 px-1">Metadata</h4>
                     <div className="space-y-5">
-                      <div className="space-y-1.5"><label className="text-[9px] font-bold text-workspace-secondary/50 uppercase px-1">Segment</label><div className="relative group"><select value={formCategory} onChange={e => { setFormCategory(e.target.value); setSyncStatus('unsaved'); }} className="w-full px-3 py-2 bg-transparent border-b border-workspace-border/30 text-xs font-bold outline-none appearance-none cursor-pointer uppercase tracking-widest pr-8 hover:border-workspace-accent/50 focus:border-workspace-accent transition-all rounded-none">{folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select><div className="absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none text-workspace-secondary/50"><ChevronDown size={12} strokeWidth={3} /></div></div></div>
+                      <div className="space-y-1.5"><label className="text-[9px] font-bold text-workspace-secondary/50 uppercase px-1">Segment</label><div className="relative group"><select value={formCategory} onChange={e => { setFormCategory(e.target.value); setSyncStatus('unsaved'); }} className="w-full px-3 py-2 bg-transparent border-b border-workspace-border/30 text-xs font-bold outline-none appearance-none cursor-pointer uppercase tracking-widest pr-8 hover:border-workspace-accent/50 focus:border-workspace-accent transition-all rounded-none">{visibleFolders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select><div className="absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none text-workspace-secondary/50"><ChevronDown size={12} strokeWidth={3} /></div></div></div>
                       <div className="space-y-1.5 px-1"><label className="text-[9px] font-bold text-workspace-secondary/50 uppercase">Created</label><div className="flex items-center gap-2 text-[11px] font-medium text-workspace-secondary/80"><Clock size={12} className="opacity-50" /><span>{new Date(editingNote?.createdAt || new Date()).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span></div></div>
                       <div className="space-y-1.5"><label className="text-[9px] font-bold text-workspace-secondary/50 uppercase px-1">Tags</label><div className="flex items-center gap-2 flex-wrap px-1"><div className="px-2 py-1 bg-workspace-border/20 rounded-md text-[10px] font-bold text-workspace-secondary border border-transparent hover:border-workspace-border/50 transition-all cursor-pointer">#pro</div><input placeholder="+ Add tag" className="bg-transparent text-[10px] font-medium text-workspace-secondary outline-none placeholder:text-workspace-secondary/30 min-w-[60px]" /></div></div>
                     </div>

@@ -8,9 +8,11 @@ import { getAllModules } from '../../services/moduleRegistry';
 import { DashboardWidget } from '../../types';
 import { ModuleHeader } from '../ModuleHeader';
 import { WidgetContainer } from '../dashboard/WidgetContainer';
+import { useSpace } from '../../context/SpaceContext';
 
 export const HomeApp: React.FC = () => {
     const { user } = useAuth();
+    const { isModuleVisible } = useSpace();
     const [widgets, setWidgets] = useState<DashboardWidget[]>([]);
     const [originalWidgets, setOriginalWidgets] = useState<DashboardWidget[]>([]);
     const [isEditMode, setIsEditMode] = useState(false);
@@ -147,7 +149,7 @@ export const HomeApp: React.FC = () => {
 
             <div className="flex-1 p-4 md:p-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 auto-rows-[minmax(200px,_auto)] grid-flow-row-dense">
-                    {widgets.map((w) => {
+                    {widgets.filter(w => isEditMode || isModuleVisible(w.moduleId)).map((w) => {
                         const isDragging = draggedId === w.id;
                         const isOver = overId === w.id;
 

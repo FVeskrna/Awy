@@ -256,7 +256,7 @@ GiftIdea {
 | `assets` | Warranty tracker items |
 | `daily_logs` | Worklog entries |
 | `dashboard_layouts` | Per-user widget grid layout (`layout_json` JSONB) |
-| `user_settings` | Pinned modules, preferences |
+| `user_settings` | Pinned modules, preferences, Work/Personal `space_map` |
 | `system_checks` | Health monitor endpoints |
 | `whiteboards` | Whiteboard board definitions |
 | `whiteboard_items` | Canvas items (stickies and module refs) |
@@ -297,7 +297,9 @@ Provider: Supabase (Google OAuth + Email/Password)
 | `awy_whiteboards` | Whiteboard boards + items backup |
 | `awy_gift_ideas` | Gift Ideas people + ideas backup |
 | `awy_gift_currency` | Last currency used in Gift Ideas |
-| `auth_login_timestamp` | Session age tracking |
+| `auth_last_active` | Last use on this device (30-day inactivity sign-out) |
+| `awy_active_space` | Current space on this device (All / Work / Personal) |
+| `awy_space_map` | Local copy of the Work/Personal mapping |
 
 ---
 
