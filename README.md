@@ -261,7 +261,8 @@ GiftIdea {
 | `assets` | Warranty tracker items |
 | `daily_logs` | Worklog entries |
 | `dashboard_layouts` | Per-user widget grid layout (`layout_json` JSONB) |
-| `user_settings` | Pinned modules, preferences |
+| `user_settings` | Pinned modules, preferences, task categories, Toolbox widget pins |
+| `focus_sessions` | Deep Work session history |
 | `system_checks` | Health monitor endpoints |
 | `whiteboards` | Whiteboard board definitions |
 | `whiteboard_items` | Canvas items (stickies and module refs) |
@@ -281,7 +282,7 @@ Provider: Supabase (Google OAuth + Email/Password)
 - Sessions stored in `localStorage`
 - Inactivity limit: a device that hasn't opened AWY for **30 days** is signed out (replaced a hard 72-hour limit)
 - 401 interception: global fetch wrapper fires `supabase:auth:401` → auto logout
-- On logout: `sb-*` session keys, `auth_last_active` and offline caches (`awy_cache:*`) are removed
+- On logout: `sb-*` session keys, `auth_last_active` and all of AWY's local data (`awy_*`, `tool_*`, `toolbox_*`) are removed
 
 ---
 
@@ -297,10 +298,10 @@ Provider: Supabase (Google OAuth + Email/Password)
 | `awy_checklist_data` | Habits backup |
 | `awy_mental_load_data` | Load entries backup |
 | `awy_meeting_navigator_locs` | Locations backup |
-| `awy_task_categories` | Custom task categories |
+| `awy_task_categories` | Local copy of task categories (synced to `user_settings.task_categories`) |
 | `awy_active_day_logs_<DATE>` | Daily worklog cache |
-| `awy_whiteboards` | Whiteboard boards + items backup |
-| `awy_gift_ideas` | Gift Ideas people + ideas backup |
+| `awy_whiteboards:<userId>` | Whiteboard boards + items (this account's local copy) |
+| `awy_gift_ideas:<userId>` | Gift Ideas people + ideas (this account's local copy) |
 | `awy_gift_currency` | Last currency used in Gift Ideas |
 | `auth_last_active` | Last use on this device (30-day inactivity sign-out) |
 

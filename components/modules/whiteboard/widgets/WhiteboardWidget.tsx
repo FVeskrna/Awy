@@ -1,20 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { LayoutTemplate } from 'lucide-react';
 import { Whiteboard } from '../types';
+import { useAuth } from '../../../../services/authContext';
+import { readUserData } from '../../../../lib/userStorage';
 
 const STORAGE_KEY = 'awy_whiteboards';
 
 export const WhiteboardWidget: React.FC<{ isEditMode: boolean }> = ({ isEditMode }) => {
   const [boards, setBoards] = useState<Whiteboard[]>([]);
 
+  const { user } = useAuth();
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) setBoards(JSON.parse(stored));
-    } catch {
-      setBoards([]);
-    }
-  }, []);
+    setBoards(readUserData<Whiteboard[]>(STORAGE_KEY, user?.uid) ?? []);
+  }, [user?.uid]);
 
   return (
     <div

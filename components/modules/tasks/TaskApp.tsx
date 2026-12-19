@@ -12,6 +12,7 @@ import { useMobileLayout } from '../../../context/MobileLayoutContext';
 import { Task, TaskPriority, TaskStatus } from '../../../types';
 import { useDevice } from '../../../hooks/useDevice';
 import { listenForHashParam } from '../../../lib/hashParams';
+import { findCategory, mergeCategories } from '../../../lib/taskCategories';
 import { RepeatPreset, REPEAT_PRESETS, describeRule, presetOf, ruleForPreset, todayStr, withNextOccurrences } from '../../../lib/recurrence';
 import { Repeat } from 'lucide-react';
 import { TaskListMobile, TaskTabsMobile, TaskEditorSheet, TaskDraft, isTaskClosed } from './TaskMobile';
@@ -146,14 +147,17 @@ export const TaskApp: React.FC = () => {
   useEscapeKey(() => setIsModalOpen(false), isModalOpen);
 
   const loadData = async () => {
-    const data = await taskService.getAll();
-    const loadedCategories = taskService.getCategories();
+    setCategories(taskService.getCategories()); // this device's copy, instantly
+    const [data, synced] = await Promise.all([taskService.getAll(), taskService.loadCategories()]);
     const migrated = data.map(t => ({
       ...t,
       status: (t as any).status || (t.completed ? 'done' : 'todo')
     }));
     setTasks(migrated as Task[]);
-    setCategories(loadedCategories);
+    // A category your tasks use is never lost, even if the saved list didn't have it.
+    const merged = mergeCategories(synced, migrated.map(t => t.category));
+    setCategories(merged);
+    if (merged.length !== synced.length) taskService.saveCategories(merged);
   };
 
   const { setFab, clearFab } = useMobileLayout();
@@ -226,11 +230,16 @@ export const TaskApp: React.FC = () => {
 
   const handleCreateCategory = (e: React.FormEvent) => {
     e.preventDefault();
-    if (newCategoryName && !categories.includes(newCategoryName)) {
-      const newCats = [...categories, newCategoryName];
-      setCategories(newCats);
-      taskService.saveCategories(newCats);
-      setFormCategory(newCategoryName);
+    const name = newCategoryName.trim();
+    if (name) {
+      // "AWY" when "Awy" exists selects "Awy" instead of creating a near-duplicate.
+      const existing = findCategory(categories, name);
+      if (!existing) {
+        const newCats = [...categories, name];
+        setCategories(newCats);
+        taskService.saveCategories(newCats);
+      }
+      setFormCategory(existing ?? name);
     }
     setNewCategoryName('');
     setIsCategoryModalOpen(false);
@@ -320,8 +329,9 @@ export const TaskApp: React.FC = () => {
     };
 
     const createCategory = (name: string) => {
-      if (categories.includes(name)) return;
-      const next = [...categories, name];
+      const clean = name.trim();
+      if (!clean || findCategory(categories, clean)) return;
+      const next = [...categories, clean];
       setCategories(next);
       taskService.saveCategories(next);
     };

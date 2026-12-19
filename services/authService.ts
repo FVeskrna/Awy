@@ -1,6 +1,7 @@
 import { UserProfile } from '../types';
 import { supabase } from '../lib/supabase';
 import { clearAllCaches } from '../lib/dataSafety';
+import { clearAppLocalData } from '../lib/userStorage';
 import { clearSearchIndex } from './searchService';
 import { Session } from '@supabase/supabase-js';
 
@@ -164,8 +165,10 @@ export const authService = {
       localStorage.removeItem(LAST_ACTIVE_KEY);
       localStorage.removeItem(LEGACY_LOGIN_KEY);
 
-      // Offline copies of this user's data shouldn't outlive the session on this device.
+      // This account's local data (offline copies, Gift Ideas / Whiteboard copies, preferences and
+      // tool inputs) shouldn't outlive the session on this device. Everything that matters is in Supabase.
       clearAllCaches();
+      clearAppLocalData();
       clearSearchIndex();
 
       // Wipe all sb- keys

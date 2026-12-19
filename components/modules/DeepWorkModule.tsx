@@ -4,13 +4,7 @@ import {
   CheckCircle2, X, Activity, Brain, Target, Clock, Zap
 } from 'lucide-react';
 
-interface FocusSession {
-  taskId: string;
-  taskTitle: string;
-  duration: number; // in seconds
-  distractions: number;
-  timestamp: number;
-}
+import { focusService, FocusSession } from '../../services/focusService';
 
 interface ActiveSessionState {
   isActive: boolean;
@@ -23,7 +17,6 @@ interface ActiveSessionState {
 }
 
 const STORAGE_KEY_ACTIVE = 'awy_active_focus_session';
-const STORAGE_KEY_STATS = 'awy_focus_stats';
 
 // Helper to broadcast state changes to the widget
 const broadcastState = (state: ActiveSessionState | null) => {
@@ -42,8 +35,8 @@ export const DeepWorkWidget: React.FC = () => {
 
   useEffect(() => {
     // Initial load from storage
-    const savedStats = localStorage.getItem(STORAGE_KEY_STATS);
-    if (savedStats) setStats(JSON.parse(savedStats));
+    // Session history is synced (Supabase), not just this device's.
+    focusService.getSessions().then(setStats).catch(() => {});
 
     const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE);
     if (savedActive) {
@@ -248,8 +241,7 @@ export const DeepWorkApp: React.FC<{ taskId?: string; taskTitle?: string; onExit
       distractions,
       timestamp: Date.now()
     };
-    const existing = JSON.parse(localStorage.getItem(STORAGE_KEY_STATS) || '[]');
-    localStorage.setItem(STORAGE_KEY_STATS, JSON.stringify([...existing, session]));
+    focusService.addSession(session);
     broadcastState(null); // Clear active session
     onExit();
   };
