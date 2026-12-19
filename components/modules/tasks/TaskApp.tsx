@@ -11,7 +11,7 @@ import { ModuleHeader } from '../../ModuleHeader';
 import { useMobileLayout } from '../../../context/MobileLayoutContext';
 import { Task, TaskPriority, TaskStatus } from '../../../types';
 import { useDevice } from '../../../hooks/useDevice';
-import { TaskListMobile, TaskEditorSheet, TaskDraft, isTaskClosed } from './TaskMobile';
+import { TaskListMobile, TaskTabsMobile, TaskEditorSheet, TaskDraft, isTaskClosed } from './TaskMobile';
 
 // The old `TASK - ${1000..9999}` scheme had only 9,000 values, so new tasks could overwrite old ones.
 const generateId = () => `TASK-${typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -277,6 +277,11 @@ export const TaskApp: React.FC = () => {
       taskService.saveCategories(next);
     };
 
+    const promptCategory = () => {
+      const name = window.prompt('New category name')?.trim();
+      if (name) createCategory(name);
+    };
+
     return (
       <div className="flex flex-col h-full bg-workspace-canvas text-workspace-text font-sans">
         {focusTask && <DeepWorkApp taskId={focusTask.id} taskTitle={focusTask.title} onExit={() => setFocusTask(null)} />}
@@ -289,22 +294,20 @@ export const TaskApp: React.FC = () => {
               <Plus size={22} strokeWidth={2.6} />
             </button>
           }
-        />
+        >
+          <div role="tablist" aria-label="Task lists" className="contents">
+            <TaskTabsMobile activeTab={activeTab} categories={categories} onTab={setActiveTab} onAddCategory={promptCategory} />
+          </div>
+        </ModuleHeader>
         <TaskListMobile
           tasks={filteredTasks}
           activeTab={activeTab}
-          categories={categories}
-          onTab={setActiveTab}
           onToggle={task => {
             if (navigator.vibrate) navigator.vibrate(8);
             const closing = !isTaskClosed(task);
             persist(tasks.map(t => (t.id === task.id ? { ...t, status: closing ? 'done' : 'todo', completed: closing } : t)));
           }}
           onOpen={task => { setEditingTaskId(task.id); setIsModalOpen(true); }}
-          onAddCategory={() => {
-            const name = window.prompt('New category name')?.trim();
-            if (name) createCategory(name);
-          }}
         />
         <TaskEditorSheet
           open={isModalOpen}

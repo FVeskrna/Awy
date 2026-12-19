@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronLeft, Pin, Trash2, FileText, Plus, Check } from 'lucide-react';
+import { ChevronLeft, Pin, Trash2, FileText, Plus, Check, Search } from 'lucide-react';
 import { format, isThisYear, isToday, isYesterday } from 'date-fns';
 import { Note, FolderType } from '../../../types';
 import { MarkdownEditor } from '../../notes/MarkdownEditor';
@@ -25,16 +25,52 @@ const chipClass = (active: boolean) =>
     active ? 'bg-workspace-text text-white' : 'bg-white border border-workspace-border text-workspace-text'
   }`;
 
+// ---------- header pieces (rendered in the pinned module header) ----------
+
+export const NoteFoldersMobile: React.FC<{
+  folders: FolderType[];
+  activeFolderId: string;
+  onFolder: (id: string) => void;
+  onAddFolder: () => void;
+}> = ({ folders, activeFolderId, onFolder, onAddFolder }) => (
+  <div role="tablist" aria-label="Folders" className="contents">
+    <button role="tab" aria-selected={activeFolderId === 'all'} onClick={() => onFolder('all')} className={chipClass(activeFolderId === 'all')}>All</button>
+    {folders.map(f => (
+      <button key={f.id} role="tab" aria-selected={activeFolderId === f.id} onClick={() => onFolder(f.id)} className={chipClass(activeFolderId === f.id)}>{f.name}</button>
+    ))}
+    <button onClick={onAddFolder} aria-label="New folder" className="shrink-0 w-10 h-10 rounded-full border border-dashed border-workspace-border text-[#5C6169] flex items-center justify-center">
+      <Plus size={18} />
+    </button>
+  </div>
+);
+
+/** Replaces the header's title row while searching. */
+export const NoteSearchRow: React.FC<{ query: string; onQuery: (q: string) => void; onCancel: () => void }> = ({ query, onQuery, onCancel }) => (
+  <div className="flex items-center gap-2 pl-4 pr-2 min-h-[52px]">
+    <label className="flex-1 min-w-0 flex items-center gap-2 h-10 px-3 rounded-xl bg-[#F1F2F4]">
+      <Search size={18} className="text-[#5C6169] shrink-0" />
+      <span className="sr-only">Search notes</span>
+      <input
+        autoFocus
+        value={query}
+        onChange={e => onQuery(e.target.value)}
+        placeholder="Search notes"
+        inputMode="search"
+        enterKeyHint="search"
+        className="flex-1 min-w-0 bg-transparent outline-none text-base"
+      />
+    </label>
+    <button onClick={onCancel} className="h-11 px-2 text-base font-semibold text-workspace-accent shrink-0">Cancel</button>
+  </div>
+);
+
 // ---------- list ----------
 
 interface NoteListMobileProps {
   pinned: Note[];
   rest: Note[];
   folders: FolderType[];
-  activeFolderId: string;
   hasSearch: boolean;
-  onFolder: (id: string) => void;
-  onAddFolder: () => void;
   onOpen: (note: Note) => void;
 }
 
@@ -61,17 +97,8 @@ const NoteRows: React.FC<{ notes: Note[]; folders: FolderType[]; onOpen: (n: Not
   </div>
 );
 
-export const NoteListMobile: React.FC<NoteListMobileProps> = ({ pinned, rest, folders, activeFolderId, hasSearch, onFolder, onAddFolder, onOpen }) => (
-  <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[#F7F8FA] pb-6">
-    <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 py-3" role="tablist" aria-label="Folders">
-      <button role="tab" aria-selected={activeFolderId === 'all'} onClick={() => onFolder('all')} className={chipClass(activeFolderId === 'all')}>All</button>
-      {folders.map(f => (
-        <button key={f.id} role="tab" aria-selected={activeFolderId === f.id} onClick={() => onFolder(f.id)} className={chipClass(activeFolderId === f.id)}>{f.name}</button>
-      ))}
-      <button onClick={onAddFolder} aria-label="New folder" className="shrink-0 w-10 h-10 rounded-full border border-dashed border-workspace-border text-[#5C6169] flex items-center justify-center">
-        <Plus size={18} />
-      </button>
-    </div>
+export const NoteListMobile: React.FC<NoteListMobileProps> = ({ pinned, rest, folders, hasSearch, onOpen }) => (
+  <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[#F7F8FA] pt-3 pb-6">
 
     <div className="px-4 flex flex-col gap-5">
       {pinned.length > 0 && (
