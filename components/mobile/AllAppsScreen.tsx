@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ChevronRight, Search, X, Plus } from 'lucide-react';
 import { getAllModules } from '../../services/moduleRegistry';
 import { toolRegistry } from '../../config/toolRegistry';
+import { useSpace } from '../../context/SpaceContext';
 
 interface Entry {
   id: string;
@@ -58,19 +59,22 @@ const Group: React.FC<{ title: string; entries: Entry[]; tone?: 'action' }> = ({
 export const AllAppsScreen: React.FC = () => {
   const [query, setQuery] = useState('');
 
+  const { isModuleVisible, active: activeSpace } = useSpace();
+
   const { apps, tools, actions } = useMemo(() => {
-    const modules = getAllModules();
+    // Work / Personal: modules from the other space (and their actions) are hidden.
+    const modules = getAllModules().filter(m => isModuleVisible(m.id));
     return {
       apps: modules.map<Entry>(m => ({ id: `app-${m.id}`, title: m.name, subtitle: m.description, hash: `#${m.id}`, icon: m.icon })),
-      tools: toolRegistry.map<Entry>(t => ({ id: `tool-${t.id}`, title: t.name, subtitle: t.description, hash: `#toolbox?tool=${t.id}`, icon: t.icon })),
+      tools: !isModuleVisible('toolbox') ? [] : toolRegistry.map<Entry>(t => ({ id: `tool-${t.id}`, title: t.name, subtitle: t.description, hash: `#toolbox?tool=${t.id}`, icon: t.icon })),
       actions: [
         ...modules
           .filter(m => m.quickAction)
           .map<Entry>(m => ({ id: `act-${m.id}`, title: m.quickAction!.label, subtitle: m.name, hash: m.quickAction!.hash, icon: m.quickAction!.icon ?? Plus })),
-        { id: 'act-scan', title: 'Scan receipt', subtitle: 'Smart Asset', hash: '#asset?action=scan', icon: Plus },
+        ...(isModuleVisible('asset') ? [{ id: 'act-scan', title: 'Scan receipt', subtitle: 'Smart Asset', hash: '#asset?action=scan', icon: Plus }] : []),
       ],
     };
-  }, []);
+  }, [isModuleVisible, activeSpace]);
 
   const q = query.trim().toLowerCase();
   const results = q

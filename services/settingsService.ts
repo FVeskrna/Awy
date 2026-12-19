@@ -63,5 +63,33 @@ export const settingsService = {
             }
             throw err;
         }
+    },
+
+    /** The Work / Personal mapping (lib/spaces). null if not stored yet or not readable. */
+    async getSpaceMap(userId: string): Promise<unknown | null> {
+        if (!userId) return null;
+        const { data, error } = await supabase
+            .from('user_settings')
+            .select('space_map')
+            .eq('user_id', userId)
+            .maybeSingle();
+        if (error) {
+            // Most likely the space_map migration hasn't been applied yet.
+            console.warn('settingsService: space_map unavailable, using this device\'s copy.', error.message);
+            return null;
+        }
+        return data?.space_map ?? null;
+    },
+
+    async saveSpaceMap(userId: string, spaceMap: unknown): Promise<boolean> {
+        if (!userId) return false;
+        const { error } = await supabase
+            .from('user_settings')
+            .upsert({ user_id: userId, space_map: spaceMap, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+        if (error) {
+            console.warn('settingsService: could not save space_map to Supabase.', error.message);
+            return false;
+        }
+        return true;
     }
 };

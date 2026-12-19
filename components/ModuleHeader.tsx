@@ -1,5 +1,6 @@
 import React, { ReactNode } from 'react';
 import { useDevice } from '../hooks/useDevice';
+import { SpacePill } from './SpaceSwitch';
 
 interface ModuleHeaderProps {
     title: string;
@@ -32,7 +33,10 @@ export const ModuleHeader: React.FC<ModuleHeaderProps> = ({
             <header className={`shrink-0 bg-white border-b border-workspace-border/30 z-10 pt-safe ${className}`}>
                 {mobileTitleRow ?? (
                     <div className="flex items-center justify-between gap-3 pl-4 pr-3 min-h-[52px]">
-                        <h1 className="text-[22px] leading-tight font-extrabold tracking-tight text-workspace-text truncate">{title}</h1>
+                        <div className="flex items-center gap-2 min-w-0">
+                            <h1 className="text-[22px] leading-tight font-extrabold tracking-tight text-workspace-text truncate">{title}</h1>
+                            <SpacePill />
+                        </div>
                         {actionButton && <div className="flex items-center gap-1 shrink-0">{actionButton}</div>}
                     </div>
                 )}
@@ -52,7 +56,10 @@ export const ModuleHeader: React.FC<ModuleHeaderProps> = ({
                     <Icon size={20} />
                 </div>
                 <div>
-                    <h1 className="text-xl font-black tracking-tight uppercase leading-none">{title}</h1>
+                    <div className="flex items-center gap-2">
+                        <h1 className="text-xl font-black tracking-tight uppercase leading-none">{title}</h1>
+                        <SpacePill />
+                    </div>
                     <div className="text-[9px] font-bold text-workspace-secondary uppercase tracking-[0.2em] mt-1 flex items-center gap-1.5">
                         {subtitle}
                     </div>
