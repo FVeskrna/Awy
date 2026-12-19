@@ -110,6 +110,10 @@ Hash-based routing — no page reloads, works on GitHub Pages without a server.
 #toolbox?tool=json  Open specific tool directly
 #tasks?action=create  Open create modal directly
 #whiteboard         Whiteboard board list
+#whiteboard?id=<id>  Open a specific board
+#tasks?id=<id>      Open a specific task
+#fridge?id=<id>     Open a specific snippet
+#worklog?date=<YYYY-MM-DD>  Open the work log for a day
 #gifts              Gift Ideas (?action=create focuses the add form, ?person=<id> opens a person)
 ```
 

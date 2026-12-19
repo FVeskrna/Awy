@@ -26,7 +26,7 @@ You can only make it your single home if it never loses anything and is always t
 
 ## 3. Glue between modules
 
-- [ ] **Search everything** — ⌘K and All apps search content (tasks, notes, snippets, gift ideas, …), not just apps and actions.
+- [x] **Search everything** — ⌘K (desktop) and All apps (phone) search tasks, notes, snippets, gift ideas and people, whiteboards, receipts, habits and the last 180 days of work log, alongside apps and actions. Accent-insensitive, highlights matches, `t:` / `n:` / `s:` / `g:` / `w:` filters, and results open the exact item. Works offline from this device's copies.
 - [ ] **Link items** — task ↔ note, worklog ↔ task, generalising Whiteboard's references.
 
 ## 4. Getting things in

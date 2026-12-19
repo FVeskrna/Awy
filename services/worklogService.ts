@@ -1,6 +1,7 @@
 
 import { supabase } from '../lib/supabase';
 import { Worklog } from '../types';
+import { loadWithCache } from '../lib/dataSafety';
 
 const STORAGE_KEY = 'awy_active_day_logs';
 
@@ -10,6 +11,22 @@ const getUserId = async () => {
 };
 
 export const worklogService = {
+  /** Logs from the last `days` days (newest first), for search. Falls back to this device's last copy offline. */
+  async getRecentLogs(days = 180): Promise<Worklog[]> {
+    const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+    const res = await loadWithCache<Worklog[]>('daily_logs_recent', async () => {
+      const { data, error } = await supabase
+        .from('daily_logs')
+        .select('*')
+        .gte('date', since)
+        .order('start_time', { ascending: false })
+        .limit(2000);
+      if (error) throw error;
+      return data || [];
+    });
+    return res?.data ?? [];
+  },
+
   async getLogs(date: string): Promise<Worklog[]> {
     const { data, error } = await supabase
       .from('daily_logs')
