@@ -13,7 +13,7 @@ The app adapts between desktop and mobile — on a phone you navigate from a bar
 
 ---
 
-## The 14 Modules
+## The 15 Modules
 
 | Module | What it does |
 |---|---|
@@ -31,6 +31,7 @@ The app adapts between desktop and mobile — on a phone you navigate from a bar
 | **Worklog Stream** | Manual work log. Enter what you worked on and for how long — formatted for Jira time tracking. |
 | **Whiteboard** | Infinite visual canvas. Place freeform sticky notes (8 colours, resizable) and pin live references to Tasks and Notes as interactive cards. Multiple boards supported. |
 | **Gift Ideas** | One list per person you buy for. Add gift ideas with a short description, link and price; see each person's total. |
+| **Calendar** | Month view and day list of everything with a date: task due dates (and upcoming repeats), birthdays, warranty ends and time logged. Add a task on any day. |
 
 ---
 
@@ -250,7 +251,7 @@ GiftIdea {
 
 | Table | Purpose |
 |---|---|
-| `tasks` | Task data |
+| `tasks` | Task data (incl. `recurrence` repeat rule) |
 | `notes` | Note content + metadata |
 | `folders` | Note folder definitions |
 | `snippets` | Fridge snippets (`is_pinned` column added in migration `20260322`) |
@@ -264,7 +265,7 @@ GiftIdea {
 | `system_checks` | Health monitor endpoints |
 | `whiteboards` | Whiteboard board definitions |
 | `whiteboard_items` | Canvas items (stickies and module refs) |
-| `gift_recipients` | People in Gift Ideas |
+| `gift_recipients` | People in Gift Ideas (with optional `birthday`) |
 | `gift_ideas` | Gift ideas per person (description, link, price, currency) |
 
 **Storage**
@@ -335,7 +336,7 @@ Base:    /Awy/  (vite.config.ts → base: '/Awy/')
 | Category | Count |
 |---|---|
 | Source files (.ts / .tsx) | ~115 |
-| Modules | 14 |
+| Modules | 15 |
 | Lazy-loaded tools | 19 |
 | Services | 16 |
 | Components | ~50 |

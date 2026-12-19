@@ -34,12 +34,13 @@ You can only make it your single home if it never loses anything and is always t
 - [ ] **Share to AWY** from other apps: Android share target via the PWA manifest; an Apple Shortcut for iPhone.
 - [ ] **Desktop quick capture** — global shortcut and a browser bookmarklet (save page as note / snippet / gift idea).
 
-## 5. Time: reminders and calendar
+## 5. Time: reminders and calendar — *in progress*
 
 - [ ] **Reminders / notifications** for due tasks (web push works for installed PWAs on iOS and Android).
-- [ ] **Recurring tasks.**
-- [ ] **Calendar** — read-only Google Calendar in Today and Navigator.
-- [ ] **Birthdays in Gift Ideas** — a date per person with a reminder ahead of time.
+- [x] **Recurring tasks** — daily, weekdays, weekly, every 2 weeks, monthly, yearly; completing one schedules the next (missed dates skipped). Needs the `recurrence` migration.
+- [x] **Calendar module** — month grid + day list of task due dates (with repeat previews), birthdays, warranty ends and work log; add a task on any day.
+- [ ] **Google Calendar** events in the calendar (read-only).
+- [x] **Birthdays in Gift Ideas** — per person, shown in Calendar and on Today ("Coming up"). Needs the `birthday` migration.
 
 ## 6. Smaller gaps
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BottomSheet } from '../../ui/BottomSheet';
-import { Check, Pin, Brain, Trash2, Plus, CheckSquare } from 'lucide-react';
+import { Check, Pin, Brain, Trash2, Plus, CheckSquare, Repeat } from 'lucide-react';
+import { RepeatPreset, REPEAT_PRESETS, describeRule, presetOf } from '../../../lib/recurrence';
 import { addDays, format, isPast, isToday, isTomorrow, parseISO } from 'date-fns';
 import { Task, TaskPriority, TaskStatus } from '../../../types';
 
@@ -83,6 +84,7 @@ export const TaskListMobile: React.FC<TaskListMobileProps> = ({ tasks, activeTab
             const closed = isTaskClosed(task);
             const due = dueInfo(task.dueDate);
             const meta = [
+              task.recurrence && !closed ? describeRule(task.recurrence) : null,
               task.status === 'in_progress' ? 'In progress' : task.status === 'wont_do' ? 'Won’t do' : null,
               due && !closed ? (due.overdue ? `Overdue · ${due.text}` : due.text) : null,
               task.category,
@@ -106,7 +108,7 @@ export const TaskListMobile: React.FC<TaskListMobileProps> = ({ tasks, activeTab
                       <span className="line-clamp-2">{task.title}</span>
                     </span>
                     {meta && (
-                      <span className={`block text-[13px] mt-0.5 truncate ${due?.overdue && !closed ? 'text-red-600 font-semibold' : 'text-[#5C6169]'}`}>{meta}</span>
+                      <span className={`flex items-center gap-1 text-[13px] mt-0.5 truncate ${due?.overdue && !closed ? 'text-red-600 font-semibold' : 'text-[#5C6169]'}`}>{task.recurrence && !closed && <Repeat size={12} className="shrink-0" aria-label="Repeats" />}<span className="truncate">{meta}</span></span>
                     )}
                   </span>
                   {!closed && task.priority !== 'low' && (
@@ -134,6 +136,7 @@ export interface TaskDraft {
   category?: string;
   status: TaskStatus;
   isFocused: boolean;
+  repeat: RepeatPreset | 'custom';
 }
 
 interface TaskEditorSheetProps {
@@ -151,7 +154,7 @@ interface TaskEditorSheetProps {
 export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
   open, task, defaultCategory, categories, onOpenChange, onSave, onDelete, onFocus, onCreateCategory,
 }) => {
-  const [draft, setDraft] = useState<TaskDraft>({ title: '', priority: 'low', dueDate: '', estimate: '', status: 'todo', isFocused: false });
+  const [draft, setDraft] = useState<TaskDraft>({ title: '', priority: 'low', dueDate: '', estimate: '', status: 'todo', isFocused: false, repeat: 'never' });
   const [newCategory, setNewCategory] = useState<string | null>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
 
@@ -159,8 +162,8 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
     if (!open) return;
     setNewCategory(null);
     setDraft(task
-      ? { title: task.title, priority: task.priority, dueDate: task.dueDate || '', estimate: task.estimate || '', category: task.category, status: task.status, isFocused: task.isFocused }
-      : { title: '', priority: 'low', dueDate: '', estimate: '', category: defaultCategory, status: 'todo', isFocused: false });
+      ? { title: task.title, priority: task.priority, dueDate: task.dueDate || '', estimate: task.estimate || '', category: task.category, status: task.status, isFocused: task.isFocused, repeat: presetOf(task.recurrence) ?? 'custom' }
+      : { title: '', priority: 'low', dueDate: '', estimate: '', category: defaultCategory, status: 'todo', isFocused: false, repeat: 'never' });
   }, [open, task, defaultCategory]);
 
   const set = <K extends keyof TaskDraft>(key: K, value: TaskDraft[K]) => setDraft(d => ({ ...d, [key]: value }));
@@ -247,6 +250,21 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
                   <input type="date" value={draft.dueDate} onChange={e => set('dueDate', e.target.value)} aria-label="Pick a due date" className="absolute inset-0 opacity-0" />
                 </label>
               </div>
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <span className={label}>Repeat</span>
+              <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5" role="radiogroup" aria-label="Repeat">
+                {REPEAT_PRESETS.map(p => (
+                  <button type="button" key={p.id} role="radio" aria-checked={draft.repeat === p.id} onClick={() => set('repeat', p.id)} className={chipClass(draft.repeat === p.id)}>
+                    {p.label}
+                  </button>
+                ))}
+                {draft.repeat === 'custom' && task?.recurrence && (
+                  <button type="button" role="radio" aria-checked className={chipClass(true)}>{describeRule(task.recurrence)}</button>
+                )}
+              </div>
+              {draft.repeat !== 'never' && !draft.dueDate && <span className="text-[13px] text-[#5C6169]">Starts today; finishing it schedules the next one.</span>}
             </div>
 
             <label className="flex items-center justify-between gap-3 min-h-[52px] px-4 rounded-2xl border border-workspace-border">

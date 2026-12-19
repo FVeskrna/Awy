@@ -1,7 +1,7 @@
 import {
   CheckSquare, Music, Grid, Wrench, Brain,
   Activity, ListTodo, Zap, IceCream, Globe, Camera, Layers,
-  Plus, Play, LayoutTemplate, Gift
+  Plus, Play, LayoutTemplate, Gift, CalendarDays
 } from 'lucide-react';
 import React from 'react';
 import { ModuleManifest } from '../types';
@@ -19,10 +19,19 @@ import { AssetWidget, AssetApp } from '../components/modules/AssetModule';
 import { WorklogStreamWidget, WorklogApp as WorklogStreamApp } from '../components/modules/worklogs';
 import { WhiteboardApp, WhiteboardWidget } from '../components/modules/whiteboard';
 import { GiftsApp, GiftsWidget } from '../components/modules/gifts';
+import { CalendarApp, CalendarWidget } from '../components/modules/calendar';
 import { TaskRefCard } from '../components/modules/whiteboard/ref-cards/TaskRefCard';
 import { NoteRefCard } from '../components/modules/whiteboard/ref-cards/NoteRefCard';
 
 export const MODULES: Record<string, ModuleManifest> = {
+  calendar: {
+    id: 'calendar',
+    name: 'Calendar',
+    icon: CalendarDays,
+    description: 'Due dates, birthdays and more by day',
+    AppComponent: CalendarApp,
+    WidgetComponent: CalendarWidget,
+  },
   tasks: {
     id: 'tasks',
     name: 'Tasks',

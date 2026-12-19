@@ -30,7 +30,8 @@ export const taskService = {
         category: t.category,
         status: t.status,
         completed: t.completed,
-        createdAt: Number(t.created_at)
+        createdAt: Number(t.created_at),
+        recurrence: t.recurrence ?? undefined,
       }));
     });
     return res?.data ?? [];
@@ -58,7 +59,10 @@ export const taskService = {
       category: t.category, // Save category
       status: t.status, // SAVE STATUS
       completed: t.completed,
-      created_at: t.createdAt
+      created_at: t.createdAt,
+      // Only sent for tasks that repeat (or stop repeating), so saving keeps working before the
+      // recurrence column exists (migration 20261219010000).
+      ...(t.recurrence !== undefined ? { recurrence: t.recurrence } : {}),
     }));
 
     const { error } = await supabase

@@ -12,6 +12,8 @@ import { useMobileLayout } from '../../../context/MobileLayoutContext';
 import { Task, TaskPriority, TaskStatus } from '../../../types';
 import { useDevice } from '../../../hooks/useDevice';
 import { listenForHashParam } from '../../../lib/hashParams';
+import { RepeatPreset, REPEAT_PRESETS, describeRule, presetOf, ruleForPreset, todayStr, withNextOccurrences } from '../../../lib/recurrence';
+import { Repeat } from 'lucide-react';
 import { TaskListMobile, TaskTabsMobile, TaskEditorSheet, TaskDraft, isTaskClosed } from './TaskMobile';
 
 // The old `TASK - ${1000..9999}` scheme had only 9,000 values, so new tasks could overwrite old ones.
@@ -136,6 +138,7 @@ export const TaskApp: React.FC = () => {
   const [formEstimate, setFormEstimate] = useState('');
   const [formDueDate, setFormDueDate] = useState('');
   const [formCategory, setFormCategory] = useState('');
+  const [formRepeat, setFormRepeat] = useState<RepeatPreset | 'custom'>('never');
 
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -203,10 +206,19 @@ export const TaskApp: React.FC = () => {
     setIsModalOpen(true);
   }, [pendingOpenId, tasks]);
 
+  // Completing a repeating task adds its next occurrence (lib/recurrence).
   const persist = (newTasks: Task[]) => {
-    setTasks(newTasks);
-    taskService.saveAll(newTasks);
+    const withNext = withNextOccurrences(tasks, newTasks, generateId);
+    setTasks(withNext);
+    taskService.saveAll(withNext);
   };
+
+  // Desktop form: show the editing task's repeat setting whenever the form opens.
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const task = editingTaskId ? tasks.find(t => t.id === editingTaskId) : null;
+    setFormRepeat(task ? (presetOf(task.recurrence) ?? 'custom') : 'never');
+  }, [isModalOpen, editingTaskId]);
 
   const addCategory = () => {
     setIsCategoryModalOpen(true);
@@ -240,12 +252,21 @@ export const TaskApp: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formTitle.trim()) return;
+    const existing = editingTaskId ? tasks.find(t => t.id === editingTaskId) : undefined;
+    // A repeating task needs a date to repeat from: default to today.
+    const dueDate = formRepeat !== 'never' && !formDueDate ? todayStr() : formDueDate;
+    const recurrence = formRepeat === 'custom'
+      ? existing?.recurrence
+      : formRepeat === 'never'
+        ? (existing?.recurrence ? null : undefined)
+        : ruleForPreset(formRepeat, dueDate);
     const newTaskBase = {
       title: formTitle,
       priority: formPriority,
-      dueDate: formDueDate,
+      dueDate,
       category: formCategory || undefined,
       estimate: formEstimate || '30m',
+      ...(recurrence !== undefined ? { recurrence } : {}),
     };
     if (editingTaskId) {
       // Keep the task's status: editing details shouldn't reopen a done or in-progress task.
@@ -281,6 +302,15 @@ export const TaskApp: React.FC = () => {
         completed: draft.status === 'done' || draft.status === 'wont_do',
         isFocused: draft.isFocused,
       };
+      const existingRule = editingTask?.recurrence;
+      const dueForRepeat = draft.repeat !== 'never' && draft.repeat !== 'custom' && !fields.dueDate ? todayStr() : fields.dueDate;
+      fields.dueDate = dueForRepeat;
+      const recurrence = draft.repeat === 'custom'
+        ? existingRule
+        : draft.repeat === 'never'
+          ? (existingRule ? null : undefined)
+          : ruleForPreset(draft.repeat, dueForRepeat);
+      if (recurrence !== undefined) (fields as Partial<Task>).recurrence = recurrence;
       if (editingTask) {
         persist(tasks.map(t => (t.id === editingTask.id ? { ...t, ...fields } : t)));
       } else {
@@ -416,6 +446,7 @@ export const TaskApp: React.FC = () => {
                     <Check size={12} strokeWidth={4} />
                   </button>
                   {task.isFocused && <Pin size={11} className="text-workspace-accent shrink-0" fill="currentColor" />}
+                  {task.recurrence && <span title={`Repeats: ${describeRule(task.recurrence)}`} className="shrink-0 text-workspace-accent"><Repeat size={12} aria-label={`Repeats ${describeRule(task.recurrence)}`} /></span>}
                   <span className={`truncate font-bold text-[13px] text-workspace-text ${task.completed || task.status === 'wont_do' ? 'line-through text-workspace-secondary/60' : ''}`}>
                     {task.title}
                   </span>
@@ -503,6 +534,13 @@ export const TaskApp: React.FC = () => {
                     <label className="text-[9px] font-black text-workspace-secondary uppercase tracking-widest">Due Date</label>
                     <input type="date" value={formDueDate} onChange={e => setFormDueDate(e.target.value)} className="w-full py-3 px-4 bg-workspace-sidebar border border-workspace-border rounded-2xl text-xs font-bold outline-none focus:border-workspace-accent focus:bg-white transition-all" />
                   </div>
+                </div>
+                <div className="space-y-1 col-span-2">
+                  <label htmlFor="task-repeat" className="text-[9px] font-black text-workspace-secondary uppercase tracking-widest">Repeat</label>
+                  <select id="task-repeat" value={formRepeat} onChange={e => setFormRepeat(e.target.value as RepeatPreset | 'custom')} className="w-full py-3 px-4 bg-workspace-sidebar border border-workspace-border rounded-2xl text-xs font-bold outline-none focus:border-workspace-accent focus:bg-white transition-all">
+                    {REPEAT_PRESETS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                    {formRepeat === 'custom' && <option value="custom">Custom (keep current)</option>}
+                  </select>
                 </div>
               </div>
               <div className="space-y-1">

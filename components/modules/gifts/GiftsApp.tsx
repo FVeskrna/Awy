@@ -6,6 +6,9 @@ import { useMobileLayout } from '../../../context/MobileLayoutContext';
 import { useGifts } from './hooks/useGifts';
 import { GiftIdea, GiftRecipient, GIFT_CURRENCIES } from './types';
 import { parsePrice, formatPrice, normaliseLink, linkLabel, totalsByCurrency } from './giftUtils';
+import { nextBirthday, whenLabel } from '../../../lib/birthdays';
+import { format, parseISO } from 'date-fns';
+import { Cake } from 'lucide-react';
 
 const CURRENCY_KEY = 'awy_gift_currency';
 const getDefaultCurrency = () => localStorage.getItem(CURRENCY_KEY) || 'USD';
@@ -250,11 +253,53 @@ const AddPersonForm: React.FC<{
 
 // ---------- Person header (name + rename + delete) ----------
 
+/** Birthday line under a person's name: shows the next birthday, edits with a date field. */
+const BirthdayRow: React.FC<{ birthday?: string | null; onChange: (birthday: string | null) => void }> = ({ birthday, onChange }) => {
+  const [editing, setEditing] = useState(false);
+  const next = birthday ? nextBirthday(birthday) : null;
+  if (editing || !birthday) {
+    return (
+      <div className="flex items-center gap-2 mt-2 flex-wrap">
+        <Cake size={15} className="text-workspace-secondary shrink-0" aria-hidden="true" />
+        <label className="sr-only" htmlFor="birthday-input">Birthday</label>
+        <input
+          id="birthday-input"
+          type="date"
+          defaultValue={birthday ?? ''}
+          autoFocus={editing}
+          onChange={e => { if (e.target.value) { onChange(e.target.value); setEditing(false); } }}
+          className="h-9 px-2 rounded-lg border border-workspace-border bg-white text-sm font-medium outline-none focus:border-workspace-accent"
+        />
+        {!birthday && <span className="text-sm text-workspace-secondary">Add a birthday for reminders and the calendar</span>}
+        {editing && (
+          <>
+            <button onClick={() => { onChange(null); setEditing(false); }} className="h-9 px-2 text-sm font-semibold text-red-600">Remove</button>
+            <button onClick={() => setEditing(false)} className="h-9 px-2 text-sm font-semibold text-workspace-accent">Done</button>
+          </>
+        )}
+      </div>
+    );
+  }
+  return (
+    <button onClick={() => setEditing(true)} title="Change birthday" className="mt-2 inline-flex items-center gap-1.5 text-sm text-workspace-text">
+      <Cake size={15} className="text-workspace-accent" aria-hidden="true" />
+      <span className="font-semibold">{format(parseISO(birthday), 'd MMMM')}</span>
+      {next && (
+        <span className={next.daysUntil <= 14 ? 'text-workspace-accent font-semibold' : 'text-workspace-secondary'}>
+          · {whenLabel(next.daysUntil)}{next.turning ? ` (turns ${next.turning})` : ''}
+        </span>
+      )}
+      <Pencil size={13} className="text-workspace-secondary" aria-hidden="true" />
+    </button>
+  );
+};
+
 const PersonHeader: React.FC<{
   recipient: GiftRecipient;
   onRename: (name: string) => void;
+  onBirthday: (birthday: string | null) => void;
   onDelete: () => void;
-}> = ({ recipient, onRename, onDelete }) => {
+}> = ({ recipient, onRename, onBirthday, onDelete }) => {
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(recipient.name);
   const totals = totalsByCurrency(recipient.ideas);
@@ -296,6 +341,7 @@ const PersonHeader: React.FC<{
           {recipient.ideas.length} {recipient.ideas.length === 1 ? 'idea' : 'ideas'}
           {totals.length > 0 && <> · Total {totals.join(' + ')}</>}
         </p>
+        <BirthdayRow key={recipient.id} birthday={recipient.birthday} onChange={onBirthday} />
       </div>
       <button
         onClick={() => {
@@ -320,7 +366,7 @@ export const GiftsApp: React.FC = () => {
   const { isMobile } = useDevice();
   const { setFab, clearFab } = useMobileLayout();
   const {
-    recipients, addRecipient, renameRecipient, deleteRecipient, addIdea, updateIdea, deleteIdea,
+    recipients, addRecipient, renameRecipient, setBirthday, deleteRecipient, addIdea, updateIdea, deleteIdea,
   } = useGifts();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -416,6 +462,7 @@ export const GiftsApp: React.FC = () => {
       <PersonHeader
         recipient={selected}
         onRename={name => renameRecipient(selected.id, name)}
+        onBirthday={b => setBirthday(selected.id, b)}
         onDelete={() => { deleteRecipient(selected.id); setSelectedId(null); }}
       />
 
@@ -539,6 +586,12 @@ export const GiftsApp: React.FC = () => {
                   {totals.length > 0 && (
                     <div className="text-[10px] font-medium text-workspace-secondary truncate tabular-nums mt-0.5">{totals.join(' + ')}</div>
                   )}
+                  {(() => {
+                    const nb = r.birthday ? nextBirthday(r.birthday) : null;
+                    return nb && nb.daysUntil <= 30 ? (
+                      <div className="text-[11px] font-semibold text-workspace-accent mt-0.5 flex items-center gap-1"><Cake size={11} aria-hidden="true" /> Birthday {whenLabel(nb.daysUntil)}</div>
+                    ) : null;
+                  })()}
                 </button>
               );
             })}
