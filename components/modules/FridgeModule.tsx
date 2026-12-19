@@ -7,6 +7,7 @@ import { Snippet } from '../../types';
 import { useAuth } from '../../services/authContext';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { ModuleHeader } from '../ModuleHeader';
+import { listenForHashParam } from '../../lib/hashParams';
 
 // REUSABLE COPY COMPONENT
 const CopyButton: React.FC<{ content: string; className?: string }> = ({ content, className }) => {
@@ -106,6 +107,17 @@ export const FridgeApp: React.FC = () => {
     const rest = matches.filter(s => !s.isPinned).sort((a, b) => b.updatedAt - a.updatedAt);
     return [...pinned, ...rest];
   }, [snippets, search]);
+
+  // #fridge?id=<id> (e.g. from search) opens that snippet once snippets have loaded.
+  const [pendingOpenId, setPendingOpenId] = useState<string | null>(null);
+  useEffect(() => listenForHashParam('id', setPendingOpenId), []);
+  useEffect(() => {
+    if (!pendingOpenId) return;
+    const snippet = snippets.find(x => x.id === pendingOpenId);
+    if (!snippet) return;
+    setPendingOpenId(null);
+    handleOpenModal(snippet);
+  }, [pendingOpenId, snippets]);
 
   const handleOpenModal = (s?: Snippet) => {
     if (s) {

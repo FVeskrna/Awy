@@ -11,6 +11,7 @@ import { ModuleHeader } from '../../ModuleHeader';
 import { useMobileLayout } from '../../../context/MobileLayoutContext';
 import { Task, TaskPriority, TaskStatus } from '../../../types';
 import { useDevice } from '../../../hooks/useDevice';
+import { listenForHashParam } from '../../../lib/hashParams';
 import { TaskListMobile, TaskTabsMobile, TaskEditorSheet, TaskDraft, isTaskClosed } from './TaskMobile';
 
 // The old `TASK - ${1000..9999}` scheme had only 9,000 values, so new tasks could overwrite old ones.
@@ -183,6 +184,24 @@ export const TaskApp: React.FC = () => {
       clearFab();
     }
   }, [setFab, clearFab]);
+
+  // #tasks?id=<id> (e.g. from search) opens that task once tasks have loaded.
+  const [pendingOpenId, setPendingOpenId] = useState<string | null>(null);
+  useEffect(() => listenForHashParam('id', setPendingOpenId), []);
+  useEffect(() => {
+    if (!pendingOpenId) return;
+    const task = tasks.find(t => t.id === pendingOpenId);
+    if (!task) return;
+    setPendingOpenId(null);
+    if (isTaskClosed(task)) setActiveTab('completed');
+    setEditingTaskId(task.id);
+    setFormTitle(task.title);
+    setFormPriority(task.priority);
+    setFormEstimate(task.estimate);
+    setFormDueDate(task.dueDate);
+    setFormCategory(task.category || '');
+    setIsModalOpen(true);
+  }, [pendingOpenId, tasks]);
 
   const persist = (newTasks: Task[]) => {
     setTasks(newTasks);

@@ -6,6 +6,7 @@ import {
   History, Layers, Plus, ChevronLeft, ChevronRight, Calendar
 } from 'lucide-react';
 import { worklogService } from '../../../services/worklogService';
+import { listenForHashParam } from '../../../lib/hashParams';
 import { ModuleHeader } from '../../ModuleHeader';
 import { useAuth } from '../../../services/authContext';
 import { format, addDays, subDays, parseISO, isSameDay } from 'date-fns';
@@ -16,6 +17,11 @@ export const WorklogApp: React.FC = () => {
   const { user } = useAuth();
   const [logs, setLogs] = useState<Worklog[]>([]);
   const [selectedDate, setSelectedDate] = useState(new Date());
+  // #worklog?date=YYYY-MM-DD (e.g. from search) jumps to that day.
+  useEffect(() => listenForHashParam('date', value => {
+    const d = parseISO(value);
+    if (!Number.isNaN(d.getTime())) setSelectedDate(d);
+  }), []);
   const [workInput, setWorkInput] = useState('');
   const [descInput, setDescInput] = useState('');
   const [dayStartTime, setDayStartTime] = useState('09:00');

@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { listenForHashParam } from '../../../lib/hashParams';
 import { LayoutTemplate, Plus, Trash2, Edit2, Check, X, ArrowLeft } from 'lucide-react';
 import { ModuleHeader } from '../../ModuleHeader';
 import { useWhiteboards } from './hooks/useWhiteboards';
@@ -181,6 +182,7 @@ export const WhiteboardApp: React.FC = () => {
   const { whiteboards, loading, createWhiteboard, deleteWhiteboard, renameWhiteboard, updateItems } =
     useWhiteboards();
   const [activeBoardId, setActiveBoardId] = useState<string | null>(null);
+  useEffect(() => listenForHashParam('id', setActiveBoardId), []);
   const [showCreate, setShowCreate] = useState(false);
 
   const activeBoard = whiteboards.find(w => w.id === activeBoardId) ?? null;

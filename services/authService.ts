@@ -1,6 +1,7 @@
 import { UserProfile } from '../types';
 import { supabase } from '../lib/supabase';
 import { clearAllCaches } from '../lib/dataSafety';
+import { clearSearchIndex } from './searchService';
 import { Session } from '@supabase/supabase-js';
 
 const LAST_ACTIVE_KEY = 'auth_last_active';
@@ -165,6 +166,7 @@ export const authService = {
 
       // Offline copies of this user's data shouldn't outlive the session on this device.
       clearAllCaches();
+      clearSearchIndex();
 
       // Wipe all sb- keys
       Object.keys(localStorage).forEach(key => {
