@@ -4,6 +4,7 @@ import { LoadEntry } from '../types';
 const STORAGE_KEY = 'awy_mental_load_data';
 
 import { supabase } from '../lib/supabase';
+import { loadWithCache } from '../lib/dataSafety';
 
 // Helper to get current user ID
 const getUserId = async () => {
@@ -13,25 +14,21 @@ const getUserId = async () => {
 
 export const mentalLoadService = {
   async getEntries(): Promise<LoadEntry[]> {
-    const { data, error } = await supabase
-      .from('load_entries')
-      .select('*')
-      .order('timestamp', { ascending: true }); // Chronological order
-
-    if (error) {
-      if (error.message?.includes('AbortError') || error.details?.includes('AbortError')) {
-        return [];
-      }
-      console.error('Error fetching load entries:', error);
-      return [];
-    }
-
-    return (data || []).map((e: any) => ({
-      level: e.level,
-      note: e.note,
-      chips: e.chips || [],
-      timestamp: Number(e.timestamp)
-    }));
+    // Falls back to this device's last loaded copy when Supabase can't be reached.
+    const res = await loadWithCache<LoadEntry[]>('load_entries', async () => {
+      const { data, error } = await supabase
+        .from('load_entries')
+        .select('*')
+        .order('timestamp', { ascending: true }); // Chronological order
+      if (error) throw error;
+      return (data || []).map((e: any) => ({
+        level: e.level,
+        note: e.note,
+        chips: e.chips || [],
+        timestamp: Number(e.timestamp)
+      }));
+    });
+    return res?.data ?? [];
   },
 
   async logEntry(entry: LoadEntry): Promise<void> {

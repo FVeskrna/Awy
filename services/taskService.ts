@@ -1,9 +1,8 @@
 
-import { Task } from '../components/modules/TaskModule';
-
-const STORAGE_KEY = 'awy_power_tasks';
+import { Task } from '../types';
 
 import { supabase } from '../lib/supabase';
+import { loadWithCache } from '../lib/dataSafety';
 
 // Helper to get current user ID
 const getUserId = async () => {
@@ -13,19 +12,13 @@ const getUserId = async () => {
 
 export const taskService = {
   async getAll(): Promise<Task[]> {
-    try {
+    // Falls back to this device's last loaded copy when Supabase can't be reached.
+    const res = await loadWithCache<Task[]>('tasks', async () => {
       const { data, error } = await supabase
         .from('tasks')
         .select('*')
         .order('created_at', { ascending: true });
-
-      if (error) {
-        if (error.message?.includes('AbortError') || error.details?.includes('AbortError')) {
-          return [];
-        }
-        console.error('Error fetching tasks:', error);
-        return [];
-      }
+      if (error) throw error;
       return (data || []).map((t: any) => ({
         id: t.id,
         parentId: t.parent_id,
@@ -39,13 +32,8 @@ export const taskService = {
         completed: t.completed,
         createdAt: Number(t.created_at)
       }));
-    } catch (err: any) {
-      if (err.name === 'AbortError' || err.message?.includes('AbortError')) {
-        console.warn('taskService: Fetch aborted due to auth change');
-        return [];
-      }
-      throw err;
-    }
+    });
+    return res?.data ?? [];
   },
 
   async saveAll(tasks: Task[]): Promise<void> {

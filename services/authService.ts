@@ -1,8 +1,19 @@
 import { UserProfile } from '../types';
 import { supabase } from '../lib/supabase';
+import { clearAllCaches } from '../lib/dataSafety';
 import { Session } from '@supabase/supabase-js';
 
+const LAST_ACTIVE_KEY = 'auth_last_active';
+const LEGACY_LOGIN_KEY = 'auth_login_timestamp';
+const INACTIVITY_LIMIT_MS = 30 * 24 * 60 * 60 * 1000; // 30 days without using AWY on this device
+
 export const authService = {
+  /** Records that this device is in use; called on load and whenever Supabase refreshes the session. */
+  markActive() {
+    localStorage.setItem(LAST_ACTIVE_KEY, Date.now().toString());
+    localStorage.removeItem(LEGACY_LOGIN_KEY);
+  },
+
   mapSessionToUser(session: Session | null): UserProfile | null {
     if (!session || !session.user) return null;
     const metadata = session.user.user_metadata || {};
@@ -35,42 +46,23 @@ export const authService = {
       return null;
     }
 
-    // safe-session-policy: 2. Check "Max Session Age" to force re-login periodically (e.g., 72 hours)
-    // We use the JWT's 'iat' (issued at) claim as a proxy for session start if available, 
-    // or just rely on the session survival. Note: 'iat' updates on refresh in some flows, 
-    // so strictly enforcing a "long lived" session limit requires persistent storage of initial login time.
-    // For this implementation, we will assume if the refresh token is valid, we are good, 
-    // BUT we enforce a hard check if we had a stored 'initial_login' timestamp (simplified here to just relying on token validity for now as standard Supabase behavior, 
-    // but demonstrating the logic flow for the requirement).
-
-    // Requirement specific: "If the current session was created more than 72 hours ago"
-    // Since Supabase rotates access tokens, we look at the session last_refreshed or created_at if available? 
-    // Standard session object doesn't always have "created_at". 
-    // We will simulate this policy: If we can't determine age, we default to safe. 
-    // Let's implement a logical check: 
-    const MAX_SESSION_AGE = 72 * 60 * 60 * 1000; // 72 hours
-
-    // In a real robust app, we'd store 'auth_login_timestamp' in localStorage on login.
-    const loginTimestamp = localStorage.getItem('auth_login_timestamp');
-    if (loginTimestamp) {
-      const age = Date.now() - parseInt(loginTimestamp, 10);
-      if (age > MAX_SESSION_AGE) {
-        console.warn('authService: Max session age exceeded (72h). Enforcing fresh login.');
-        localStorage.setItem('auth_session_expired', 'true');
-        await this.signOut();
-        return null;
-      }
-    } else {
-      // If missing, set it now to start the clock for this device session
-      localStorage.setItem('auth_login_timestamp', Date.now().toString());
+    // safe-session-policy: 2. Inactivity limit. Signed-in devices stay signed in while they are
+    // used; a device that hasn't opened AWY for INACTIVITY_LIMIT is signed out. (This replaced a
+    // hard 72-hour limit from first sign-in, which logged phones out every few days.)
+    const lastActive = Number(localStorage.getItem(LAST_ACTIVE_KEY) || localStorage.getItem(LEGACY_LOGIN_KEY) || 0);
+    if (lastActive && Date.now() - lastActive > INACTIVITY_LIMIT_MS) {
+      console.warn('authService: Device inactive for too long. Enforcing fresh login.');
+      localStorage.setItem('auth_session_expired', 'true');
+      await this.signOut();
+      return null;
     }
+    this.markActive();
 
     return this.mapSessionToUser(session);
   },
 
   async signInGoogle(): Promise<UserProfile> {
-    // safe-session-policy: Reset clock on fresh login attempt
-    localStorage.setItem('auth_login_timestamp', Date.now().toString());
+    this.markActive();
 
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -89,8 +81,7 @@ export const authService = {
   async signInWithEmail(email: string, pass: string): Promise<UserProfile> {
     console.log('Attempting sign in with:', email);
 
-    // safe-session-policy: Reset clock on fresh login attempt
-    localStorage.setItem('auth_login_timestamp', Date.now().toString());
+    this.markActive();
 
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
@@ -123,8 +114,7 @@ export const authService = {
   },
 
   async signUpWithEmail(email: string, pass: string): Promise<UserProfile> {
-    // safe-session-policy: Reset clock
-    localStorage.setItem('auth_login_timestamp', Date.now().toString());
+    this.markActive();
 
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -170,7 +160,11 @@ export const authService = {
     } finally {
       // safe-session-policy: Always force wipe local storage keys
       console.log('authService: Performing local session cleanup');
-      localStorage.removeItem('auth_login_timestamp');
+      localStorage.removeItem(LAST_ACTIVE_KEY);
+      localStorage.removeItem(LEGACY_LOGIN_KEY);
+
+      // Offline copies of this user's data shouldn't outlive the session on this device.
+      clearAllCaches();
 
       // Wipe all sb- keys
       Object.keys(localStorage).forEach(key => {

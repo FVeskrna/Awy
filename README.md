@@ -274,9 +274,9 @@ Provider: Supabase (Google OAuth + Email/Password)
 
 **Safe Session Policy:**
 - Sessions stored in `localStorage`
-- Maximum session age: **72 hours** — enforced on every app load
+- Inactivity limit: a device that hasn't opened AWY for **30 days** is signed out (replaced a hard 72-hour limit)
 - 401 interception: global fetch wrapper fires `supabase:auth:401` → auto logout
-- On logout: full `localStorage` wipe (`sb-*` keys + `auth_login_timestamp`)
+- On logout: `sb-*` session keys, `auth_last_active` and offline caches (`awy_cache:*`) are removed
 
 ---
 
