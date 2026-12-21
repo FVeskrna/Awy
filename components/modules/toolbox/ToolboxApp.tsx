@@ -94,22 +94,27 @@ export const ToolboxApp: React.FC = () => {
                                 {isFirstUnpinned && (
                                     <div className="mx-4 my-2 h-px bg-workspace-border/40" />
                                 )}
-                                <button
-                                    onClick={() => handleToolSelect(tool.id)}
-                                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all group ${activeToolId === tool.id ? 'bg-workspace-accent text-white shadow-lg shadow-workspace-accent/20' : 'text-workspace-secondary hover:bg-workspace-selection hover:text-workspace-accent'}`}
-                                >
-                                    <tool.icon size={18} className="shrink-0" />
-                                    <div className="text-left flex-1 min-w-0">
-                                        <div className="text-[13px] font-bold truncate">{tool.name}</div>
-                                    </div>
+                                {/* The pin sits beside the row's button, not inside it: a button inside a button is invalid and taps on it are unreliable. */}
+                                <div className="relative group">
+                                    <button
+                                        onClick={() => handleToolSelect(tool.id)}
+                                        className={`w-full flex items-center gap-3 pl-4 pr-11 py-3 rounded-xl transition-all ${activeToolId === tool.id ? 'bg-workspace-accent text-white shadow-lg shadow-workspace-accent/20' : 'text-workspace-secondary hover:bg-workspace-selection hover:text-workspace-accent'}`}
+                                    >
+                                        <tool.icon size={18} className="shrink-0" />
+                                        <div className="text-left flex-1 min-w-0">
+                                            <div className="text-[13px] font-bold truncate">{tool.name}</div>
+                                        </div>
+                                    </button>
                                     <button
                                         onClick={(e) => togglePin(tool.id, e)}
-                                        className={`p-1 rounded-md transition-all [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 shrink-0 ${isPinned ? '!opacity-100 text-workspace-accent' : 'hover:bg-white/20'}`}
+                                        aria-label={isPinned ? `Unpin ${tool.name}` : `Pin ${tool.name} to widget`}
+                                        aria-pressed={isPinned}
+                                        className={`absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-md transition-all [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 ${activeToolId === tool.id ? 'text-white hover:bg-white/20' : isPinned ? 'text-workspace-accent' : 'text-workspace-secondary hover:bg-workspace-selection'} ${isPinned ? '!opacity-100' : ''}`}
                                         title={isPinned ? 'Unpin' : 'Pin to widget'}
                                     >
                                         <Pin size={12} fill={isPinned ? 'currentColor' : 'none'} />
                                     </button>
-                                </button>
+                                </div>
                             </React.Fragment>
                         );
                     })}

@@ -256,7 +256,17 @@ const AddPersonForm: React.FC<{
 /** Birthday line under a person's name: shows the next birthday, edits with a date field. */
 const BirthdayRow: React.FC<{ birthday?: string | null; onChange: (birthday: string | null) => void }> = ({ birthday, onChange }) => {
   const [editing, setEditing] = useState(false);
+  // The picker reports a full date while the year or month is still being changed, so keep a
+  // draft and save only when the person is done: leaving the field, Enter, or Done.
+  const [draft, setDraft] = useState(birthday ?? '');
+  useEffect(() => { if (!editing) setDraft(birthday ?? ''); }, [birthday, editing]);
   const next = birthday ? nextBirthday(birthday) : null;
+  const commit = () => {
+    if (draft && draft !== birthday) onChange(draft);
+    setEditing(false);
+  };
+  // Keeps the field focused when a button is pressed, so its click isn't lost to the blur.
+  const keepFocus = (e: React.MouseEvent) => e.preventDefault();
   if (editing || !birthday) {
     return (
       <div className="flex items-center gap-2 mt-2 flex-wrap">
@@ -265,16 +275,19 @@ const BirthdayRow: React.FC<{ birthday?: string | null; onChange: (birthday: str
         <input
           id="birthday-input"
           type="date"
-          defaultValue={birthday ?? ''}
+          value={draft}
           autoFocus={editing}
-          onChange={e => { if (e.target.value) { onChange(e.target.value); setEditing(false); } }}
+          onFocus={() => setEditing(true)}
+          onChange={e => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur(); } }}
           className="h-9 px-2 rounded-lg border border-workspace-border bg-white text-sm font-medium outline-none focus:border-workspace-accent"
         />
-        {!birthday && <span className="text-sm text-workspace-secondary">Add a birthday for reminders and the calendar</span>}
+        {!birthday && !editing && <span className="text-sm text-workspace-secondary">Add a birthday for reminders and the calendar</span>}
         {editing && (
           <>
-            <button onClick={() => { onChange(null); setEditing(false); }} className="h-9 px-2 text-sm font-semibold text-red-600">Remove</button>
-            <button onClick={() => setEditing(false)} className="h-9 px-2 text-sm font-semibold text-workspace-accent">Done</button>
+            {birthday && <button onMouseDown={keepFocus} onClick={() => { onChange(null); setEditing(false); }} className="h-9 px-2 text-sm font-semibold text-red-600">Remove</button>}
+            <button onMouseDown={keepFocus} onClick={commit} className="h-9 px-2 text-sm font-semibold text-workspace-accent">Done</button>
           </>
         )}
       </div>

@@ -1,3 +1,5 @@
+import { todayKey } from '../lib/localDate';
+import { startNewDay } from '../lib/habits';
 
 import { Habit, ChecklistData } from '../components/modules/ChecklistModule';
 
@@ -20,7 +22,7 @@ const mapHabit = (h: any): Habit => ({
 
 export const habitService = {
   async getData(): Promise<ChecklistData> {
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayKey();
     const userId = await getUserId();
     if (!userId) return { lastResetDate: today, items: [] };
 
@@ -42,7 +44,7 @@ export const habitService = {
     // New day: clear today's ticks. Only write that back when the habits actually loaded from
     // Supabase; saving an empty or stale list used to be able to delete every habit.
     if (lastResetDate !== today) {
-      items = items.map(h => ({ ...h, completedToday: false }));
+      items = items.map(h => startNewDay(h, today));
       lastResetDate = today;
       if (habitsRes.fresh && !settingsRes.error) this.saveData({ lastResetDate, items });
     }

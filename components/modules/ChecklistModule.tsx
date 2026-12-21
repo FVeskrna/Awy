@@ -1,3 +1,5 @@
+import { todayKey } from '../../lib/localDate';
+import { toggleHabit } from '../../lib/habits';
 import React, { useState, useEffect, useMemo } from 'react';
 import { CheckCircle2, Circle, Flame, Plus, X, Calendar, ListTodo, Check } from 'lucide-react';
 import { habitService } from '../../services/habitService';
@@ -26,14 +28,8 @@ export const ChecklistWidget: React.FC<{ isEditMode: boolean }> = ({ isEditMode 
   const onToggle = async (id: string, e: React.MouseEvent) => {
     if (isEditMode || !data) return;
     e.stopPropagation();
-    const today = new Date().toISOString().split('T')[0];
-    const newItems = data.items.map(h => {
-      if (h.id === id) {
-        const isCompleting = !h.completedToday;
-        return { ...h, completedToday: isCompleting, lastCompletedDate: isCompleting ? today : h.lastCompletedDate, streak: isCompleting ? h.streak + 1 : Math.max(0, h.streak - 1) };
-      }
-      return h;
-    });
+    const today = todayKey();
+    const newItems = data.items.map(h => (h.id === id ? toggleHabit(h, today) : h));
     const newData = { ...data, items: newItems };
     setData(newData);
     await habitService.saveData(newData);
@@ -101,8 +97,8 @@ export const ChecklistApp: React.FC = () => {
             <div key={habit.id} className="flex items-center justify-between p-6 bg-white border border-workspace-border/50 rounded-2xl group shadow-sm hover:border-workspace-accent transition-all">
               <div className="flex items-center gap-4 flex-1">
                 <button onClick={() => {
-                  const today = new Date().toISOString().split('T')[0];
-                  save(data.items.map(h => h.id === habit.id ? { ...h, completedToday: !h.completedToday, lastCompletedDate: !h.completedToday ? today : h.lastCompletedDate } : h));
+                  const today = todayKey();
+                  save(data.items.map(h => (h.id === habit.id ? toggleHabit(h, today) : h)));
                 }} className={`p-3 rounded-xl transition-all ${habit.completedToday ? 'bg-workspace-accent text-white scale-110 shadow-lg shadow-workspace-accent/20' : 'bg-workspace-sidebar border border-workspace-border text-workspace-secondary hover:text-workspace-accent'}`}><CheckCircle2 size={24} /></button>
                 <div className="flex-1 min-w-0"><h3 className={`font-black text-lg truncate uppercase tracking-tight ${habit.completedToday ? 'text-workspace-secondary line-through' : 'text-workspace-text'}`}>{habit.name}</h3><span className="text-orange-500 text-[10px] font-black uppercase tracking-widest flex items-center gap-1 mt-1"><Flame size={14} fill="currentColor" /> {habit.streak} Day Streak</span></div>
               </div>
