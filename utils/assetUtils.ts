@@ -1,4 +1,4 @@
-export const getWarrantyStatus = (purchaseDate: string, durationMonths: number | string) => {
+export const getWarrantyStatus = (purchaseDate: string | null, durationMonths: number | string) => {
     if (!purchaseDate) return { isValid: false, label: 'Unknown' };
 
     const start = new Date(purchaseDate);
@@ -27,3 +27,7 @@ export const getWarrantyStatus = (purchaseDate: string, durationMonths: number |
         expirationDate: expiration.toLocaleDateString()
     };
 };
+
+/** Price for display; a dash when no price was entered. */
+export const formatAssetPrice = (price: number | string | null, currency: string) =>
+    price === null || price === '' ? '—' : `${currency} ${Number(price).toFixed(2)}`;

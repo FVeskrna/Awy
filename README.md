@@ -27,7 +27,7 @@ The app adapts between desktop and mobile — on a phone you navigate from a bar
 | **Toolbox** | 19 developer utilities (see below). All instantly accessible. |
 | **Soundscape** | Ambient audio mixer for focus sessions (background sounds). |
 | **Health** | Monitors your network latency, fetches your public IP, and pings any custom status pages you add. |
-| **Smart Asset** | Warranty and receipt tracker. Upload receipts (with OCR scanning), track purchase dates and warranty expiry. |
+| **Smart Asset** | Warranty and receipt tracker. Log purchases with an optional receipt photo, track purchase dates and warranty expiry. |
 | **Worklog Stream** | Manual work log. Enter what you worked on and for how long — formatted for Jira time tracking. |
 | **Whiteboard** | Infinite visual canvas. Place freeform sticky notes (8 colours, resizable) and pin live references to Tasks and Notes as interactive cards. Multiple boards supported. |
 | **Gift Ideas** | One list per person you buy for. Add gift ideas with a short description, link and price; see each person's total. |
@@ -87,7 +87,6 @@ The home screen is a fully customisable grid of widgets. Each widget shows a liv
 | Icons | Lucide React 0.556.0 |
 | Styling | Tailwind CSS (custom design tokens) |
 | PDF Processing | pdf-lib 1.17.1 |
-| OCR (receipts) | tesseract.js 7.0.0 |
 | Image Cropping | react-easy-crop 5.5.6 |
 | QR Codes | react-qr-code 2.0.18 |
 | Image Metadata | exifreader 4.36.1 |
