@@ -1,3 +1,5 @@
+import { isOverdueKey } from '../../../lib/localDate';
+import { parseISO } from 'date-fns';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Plus, X, Pin,
@@ -472,8 +474,8 @@ export const TaskApp: React.FC = () => {
                 <div className="text-[11px] font-bold text-workspace-secondary">
                   {(() => {
                     if (!task.dueDate) return <span className="opacity-20">-</span>;
-                    const date = new Date(task.dueDate);
-                    const isOverdue = date < new Date() && !task.completed;
+                    const date = parseISO(task.dueDate);
+                    const isOverdue = isOverdueKey(task.dueDate) && !task.completed;
                     return (
                       <span className={`flex items-center gap-2 ${isOverdue ? 'text-red-500' : ''}`}>
                         <Calendar size={12} className={isOverdue ? 'text-red-500' : 'opacity-40'} />

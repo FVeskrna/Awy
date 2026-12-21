@@ -8,6 +8,24 @@ const corsHeaders = {
     'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
 }
 
+const MAX_TEXT_LENGTH = 20000;
+
+/** True when the request carries a valid session token of a signed-in user (not just the public key). */
+async function isSignedInUser(req: Request): Promise<boolean> {
+    const authorization = req.headers.get('Authorization') ?? '';
+    const url = Deno.env.get('SUPABASE_URL');
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+    if (!authorization || !url || !anonKey) return false;
+    try {
+        const res = await fetch(`${url}/auth/v1/user`, { headers: { Authorization: authorization, apikey: anonKey } });
+        if (!res.ok) return false;
+        const user = await res.json();
+        return typeof user?.id === 'string' && user.id.length > 0;
+    } catch {
+        return false;
+    }
+}
+
 Deno.serve(async (req) => {
     // 1. Handle CORS Preflight - CRITICAL
     if (req.method === 'OPTIONS') {
@@ -29,6 +47,14 @@ Deno.serve(async (req) => {
         }
 
         if (req.method === 'POST') {
+            // Only signed-in AWY users: the public app key alone would let anyone spend the Gemini quota.
+            if (!(await isSignedInUser(req))) {
+                return new Response(JSON.stringify({ error: 'Sign in to scan receipts.' }), {
+                    status: 401,
+                    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                });
+            }
+
             let text = '';
             try {
                 const body = await req.json();
@@ -39,6 +65,8 @@ Deno.serve(async (req) => {
             }
 
             if (!text) throw new Error("No text provided");
+            if (typeof text !== 'string') throw new Error("Text must be a string");
+            text = text.slice(0, MAX_TEXT_LENGTH); // a receipt is a few thousand characters at most
 
             const apiKey = Deno.env.get('GEMINI_API_KEY');
             if (!apiKey) {

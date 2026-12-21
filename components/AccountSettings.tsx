@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { User, Lock, Mail, Save, LogOut, Check, AlertCircle, X, Database, Download, Bell } from 'lucide-react';
+import { User, Lock, Mail, Save, LogOut, Check, AlertCircle, X, Database, Download, Bell, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useDevice } from '../hooks/useDevice';
 import { useAuth } from '../services/authContext';
 import { authService } from '../services/authService';
 import { exportAllData, ExportSummary } from '../services/exportService';
@@ -7,7 +8,9 @@ import { NotificationsSettings } from './settings/NotificationsSettings';
 
 export const AccountSettings: React.FC = () => {
     const { user, signOutUser } = useAuth();
+    const { isMobile } = useDevice();
     const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'notifications' | 'data'>('profile');
+    const [mobileSectionOpen, setMobileSectionOpen] = useState(false);
 
     // Data export state
     const [isExporting, setIsExporting] = useState(false);
@@ -82,56 +85,8 @@ export const AccountSettings: React.FC = () => {
         }
     };
 
-    return (
-        <div className="flex flex-col items-center justify-center h-full p-8 animate-in fade-in zoom-in duration-300">
-            <div className="workspace-card w-full max-w-4xl bg-white rounded-3xl border border-workspace-border shadow-2xl overflow-hidden flex flex-col md:flex-row h-[600px]">
-
-                {/* Sidebar */}
-                <div className="w-full md:w-64 bg-workspace-sidebar border-r border-workspace-border p-6 flex flex-col gap-2">
-                    <div className="mb-8 pl-2">
-                        <h2 className="text-xl font-black uppercase tracking-tight text-workspace-text">Settings</h2>
-                        <p className="text-[10px] font-bold text-workspace-secondary uppercase tracking-widest mt-1">
-                            Account Management
-                        </p>
-                    </div>
-
-                    <button
-                        onClick={() => setActiveTab('profile')}
-                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wide transition-all ${activeTab === 'profile' ? 'bg-workspace-selection text-workspace-accent' : 'text-workspace-secondary hover:text-workspace-text hover:bg-workspace-selection/50'}`}
-                    >
-                        <User size={16} /> Profile
-                    </button>
-                    <button
-                        onClick={() => setActiveTab('security')}
-                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wide transition-all ${activeTab === 'security' ? 'bg-workspace-selection text-workspace-accent' : 'text-workspace-secondary hover:text-workspace-text hover:bg-workspace-selection/50'}`}
-                    >
-                        <Lock size={16} /> Security
-                    </button>
-                    <button
-                        onClick={() => setActiveTab('notifications')}
-                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wide transition-all ${activeTab === 'notifications' ? 'bg-workspace-selection text-workspace-accent' : 'text-workspace-secondary hover:text-workspace-text hover:bg-workspace-selection/50'}`}
-                    >
-                        <Bell size={16} /> Notifications
-                    </button>
-                    <button
-                        onClick={() => setActiveTab('data')}
-                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wide transition-all ${activeTab === 'data' ? 'bg-workspace-selection text-workspace-accent' : 'text-workspace-secondary hover:text-workspace-text hover:bg-workspace-selection/50'}`}
-                    >
-                        <Database size={16} /> Your data
-                    </button>
-
-                    <div className="mt-auto">
-                        <button
-                            onClick={signOutUser}
-                            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wide text-red-500 hover:bg-red-50 transition-all border border-transparent hover:border-red-100"
-                        >
-                            <LogOut size={16} /> Sign Out
-                        </button>
-                    </div>
-                </div>
-
-                {/* Content */}
-                <div className="flex-1 p-8 md:p-12 overflow-y-auto bg-workspace-canvas">
+    const tabContent = (
+        <>
                     {activeTab === 'profile' && (
                         <div className="max-w-lg mx-auto animate-in slide-in-from-right-4 duration-300">
                             <div className="flex items-center gap-6 mb-10">
@@ -299,6 +254,120 @@ export const AccountSettings: React.FC = () => {
                             )}
                         </div>
                     )}
+        </>
+    );
+
+    const SECTIONS: { id: typeof activeTab; label: string; hint: string; icon: React.ElementType }[] = [
+        { id: 'profile', label: 'Profile', hint: 'Name and email', icon: User },
+        { id: 'security', label: 'Security', hint: 'Password', icon: Lock },
+        { id: 'notifications', label: 'Notifications', hint: 'Daily summary and reminders', icon: Bell },
+        { id: 'data', label: 'Your data', hint: 'Export everything', icon: Database },
+    ];
+
+    if (isMobile) {
+        // Phone: a list of sections, each opening full screen with a back link. One normal page
+        // scroll (no fixed-height card with its own scroll area) and no sideways panning.
+        const noSideways: React.CSSProperties = { touchAction: 'pan-y', overscrollBehaviorX: 'none' };
+        if (!mobileSectionOpen) {
+            return (
+                <div className="min-h-full bg-[#F7F8FA] px-4 pt-safe pb-8 overflow-x-hidden" style={noSideways}>
+                    <h1 className="px-1 pt-5 pb-4 text-[34px] leading-tight font-extrabold tracking-tight text-workspace-text">Settings</h1>
+                    <div className="bg-white rounded-2xl p-4 flex items-center gap-3 mb-5">
+                        <span className="w-12 h-12 rounded-full bg-workspace-accent text-white flex items-center justify-center text-lg font-bold shrink-0">
+                            {(user?.displayName || user?.email || '?').charAt(0).toUpperCase()}
+                        </span>
+                        <span className="min-w-0">
+                            <span className="block text-base font-semibold text-workspace-text truncate">{user?.displayName || 'User'}</span>
+                            <span className="block text-sm text-[#5C6169] truncate">{user?.email}</span>
+                        </span>
+                    </div>
+                    <div className="bg-white rounded-2xl overflow-hidden divide-y divide-[#ECEEF1] mb-5">
+                        {SECTIONS.map(section => (
+                            <button
+                                key={section.id}
+                                onClick={() => { setActiveTab(section.id); setMobileSectionOpen(true); }}
+                                className="w-full flex items-center gap-3 min-h-[60px] px-4 text-left active:bg-[#F1F2F4]"
+                            >
+                                <span className="w-9 h-9 rounded-[10px] bg-workspace-selection text-workspace-accent flex items-center justify-center shrink-0"><section.icon size={18} /></span>
+                                <span className="flex-1 min-w-0">
+                                    <span className="block text-base font-semibold text-workspace-text">{section.label}</span>
+                                    <span className="block text-sm text-[#5C6169] truncate">{section.hint}</span>
+                                </span>
+                                <ChevronRight size={18} className="text-[#8A8F96] shrink-0" />
+                            </button>
+                        ))}
+                    </div>
+                    <button onClick={signOutUser} className="w-full bg-white rounded-2xl min-h-[52px] px-4 flex items-center gap-3 text-base font-semibold text-red-600 active:bg-red-50">
+                        <LogOut size={18} /> Sign out
+                    </button>
+                </div>
+            );
+        }
+        const current = SECTIONS.find(sct => sct.id === activeTab)!;
+        return (
+            <div className="min-h-full bg-workspace-canvas pt-safe pb-8 overflow-x-hidden" style={noSideways}>
+                <div className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-workspace-border/30">
+                    <button onClick={() => setMobileSectionOpen(false)} className="flex items-center gap-0.5 h-11 pl-2 pr-3 text-[17px] text-workspace-accent active:opacity-60">
+                        <ChevronLeft size={24} strokeWidth={2.25} /> Settings
+                    </button>
+                    <h1 className="px-4 pb-3 text-[22px] font-extrabold tracking-tight text-workspace-text">{current.label}</h1>
+                </div>
+                <div className="px-4 pt-5 min-w-0">{tabContent}</div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="flex flex-col items-center justify-center h-full p-8 animate-in fade-in zoom-in duration-300">
+            <div className="workspace-card w-full max-w-4xl bg-white rounded-3xl border border-workspace-border shadow-2xl overflow-hidden flex flex-col md:flex-row h-[600px]">
+
+                {/* Sidebar */}
+                <div className="w-full md:w-64 bg-workspace-sidebar border-r border-workspace-border p-6 flex flex-col gap-2">
+                    <div className="mb-8 pl-2">
+                        <h2 className="text-xl font-black uppercase tracking-tight text-workspace-text">Settings</h2>
+                        <p className="text-[10px] font-bold text-workspace-secondary uppercase tracking-widest mt-1">
+                            Account Management
+                        </p>
+                    </div>
+
+                    <button
+                        onClick={() => setActiveTab('profile')}
+                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wide transition-all ${activeTab === 'profile' ? 'bg-workspace-selection text-workspace-accent' : 'text-workspace-secondary hover:text-workspace-text hover:bg-workspace-selection/50'}`}
+                    >
+                        <User size={16} /> Profile
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('security')}
+                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wide transition-all ${activeTab === 'security' ? 'bg-workspace-selection text-workspace-accent' : 'text-workspace-secondary hover:text-workspace-text hover:bg-workspace-selection/50'}`}
+                    >
+                        <Lock size={16} /> Security
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('notifications')}
+                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wide transition-all ${activeTab === 'notifications' ? 'bg-workspace-selection text-workspace-accent' : 'text-workspace-secondary hover:text-workspace-text hover:bg-workspace-selection/50'}`}
+                    >
+                        <Bell size={16} /> Notifications
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('data')}
+                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wide transition-all ${activeTab === 'data' ? 'bg-workspace-selection text-workspace-accent' : 'text-workspace-secondary hover:text-workspace-text hover:bg-workspace-selection/50'}`}
+                    >
+                        <Database size={16} /> Your data
+                    </button>
+
+                    <div className="mt-auto">
+                        <button
+                            onClick={signOutUser}
+                            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wide text-red-500 hover:bg-red-50 transition-all border border-transparent hover:border-red-100"
+                        >
+                            <LogOut size={16} /> Sign Out
+                        </button>
+                    </div>
+                </div>
+
+                {/* Content */}
+                <div className="flex-1 p-8 md:p-12 overflow-y-auto bg-workspace-canvas">
+                    {tabContent}
                 </div>
             </div>
         </div>

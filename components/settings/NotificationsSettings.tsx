@@ -28,6 +28,7 @@ export const NotificationsSettings: React.FC = () => {
     currentSubscription().then(s => setSubscribed(!!s));
   }, [user?.uid]);
 
+  const [timeDraft, setTimeDraft] = useState<string | null>(null);
   const update = async (patch: Partial<ReminderPrefs>) => {
     if (!user?.uid || !prefs) return;
     const next = { ...prefs, ...patch, timezone: detectedTimezone() };
@@ -112,7 +113,13 @@ export const NotificationsSettings: React.FC = () => {
             <label className="flex items-center justify-between gap-4 p-4">
               <span className="text-sm text-workspace-text">At</span>
               <span className="flex items-center gap-2">
-                <input type="time" value={prefs.time} onChange={e => e.target.value && update({ time: e.target.value })} disabled={!prefs.enabled} className="h-9 px-2 rounded-lg border border-workspace-border text-sm font-semibold disabled:opacity-50" />
+                <input
+                  type="time"
+                  value={timeDraft ?? prefs.time}
+                  // The picker reports every step while scrolling; save once, when the field is left.
+                  onChange={e => setTimeDraft(e.target.value)}
+                  onBlur={() => { if (timeDraft && timeDraft !== prefs.time) update({ time: timeDraft }); setTimeDraft(null); }}
+                  disabled={!prefs.enabled} className="h-9 px-2 rounded-lg border border-workspace-border text-sm font-semibold disabled:opacity-50" />
                 <span className="text-xs text-workspace-secondary">{detectedTimezone()}</span>
               </span>
             </label>

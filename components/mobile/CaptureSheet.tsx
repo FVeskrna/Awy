@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BottomSheet } from '../ui/BottomSheet';
 import { ArrowUpRight } from 'lucide-react';
-import { format, addDays } from 'date-fns';
+import { format, addDays, parseISO } from 'date-fns';
 import { taskService } from '../../services/taskService';
 import { noteService } from '../../services/noteService';
 import { fridgeService } from '../../services/fridgeService';
@@ -201,7 +201,7 @@ export const CaptureSheet: React.FC<CaptureSheetProps> = ({ open, onOpenChange, 
                     <button onClick={() => setDue(today)} className={chip(due === today)}>Today</button>
                     <button onClick={() => setDue(tomorrow)} className={chip(due === tomorrow)}>Tomorrow</button>
                     <label className={`${chip(!!due && due !== today && due !== tomorrow)} relative flex items-center`}>
-                      {due && due !== today && due !== tomorrow ? format(new Date(due), 'd MMM') : 'Pick date'}
+                      {due && due !== today && due !== tomorrow ? format(parseISO(due), 'd MMM') : 'Pick date'}
                       <input
                         type="date"
                         value={due}

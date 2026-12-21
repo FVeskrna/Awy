@@ -1,3 +1,4 @@
+import { useDevice } from '../../hooks/useDevice';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Globe, Clock, Moon, Coffee, Zap, Plus, Trash2, Copy, Check, MapPin, X, Settings2, Target, Search, Star, AlertCircle, ChevronDown } from 'lucide-react';
 import { meetingService } from '../../services/meetingService';
@@ -143,7 +144,8 @@ export const MeetingNavigatorApp: React.FC = () => {
   }, [locations, selectedTime]);
 
   const hours = Array.from({ length: 24 }, (_, i) => i);
-  const LABEL_WIDTH = 180;
+  const { isMobile } = useDevice();
+  const LABEL_WIDTH = isMobile ? 88 : 180; // phones need the width for the 24 hour columns
 
   return (
     <div className="flex flex-col h-full bg-workspace-canvas animate-in fade-in duration-500 overflow-hidden relative text-workspace-text font-sans">
@@ -173,7 +175,7 @@ export const MeetingNavigatorApp: React.FC = () => {
       </ModuleHeader>
 
       <div className="flex-1 flex flex-col relative overflow-hidden bg-workspace-canvas">
-        <div className="px-8 py-3 border-b border-workspace-border/10 flex justify-between items-center bg-workspace-sidebar/30 shrink-0">
+        <div className="px-4 md:px-8 py-3 border-b border-workspace-border/10 flex justify-between items-center gap-3 bg-workspace-sidebar/30 shrink-0">
           <div className="flex gap-4 font-mono">
             <div className="flex items-center gap-1.5 text-[8px] font-black uppercase tracking-widest text-emerald-600"><div className="w-2 h-2 rounded-full bg-emerald-500" /> Working</div>
             <div className="flex items-center gap-1.5 text-[8px] font-black uppercase tracking-widest text-indigo-400"><div className="w-2 h-2 rounded-full bg-indigo-500" /> Offline</div>
@@ -187,18 +189,20 @@ export const MeetingNavigatorApp: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex-1 relative flex flex-col p-8 overflow-hidden">
+        <div className="flex-1 relative flex flex-col p-4 md:p-8 overflow-hidden">
           {/* Timeline Header */}
           <div className="flex items-center h-8 shrink-0 mb-2">
-            <div style={{ width: LABEL_WIDTH }} className="shrink-0 pr-6" />
-            <div className="flex-1 flex h-full gap-1 relative">
+            <div style={{ width: LABEL_WIDTH }} className="shrink-0 pr-3 md:pr-6" />
+            <div className="flex-1 min-w-0 flex h-full gap-1 relative">
               {hours.map(h => (
                 <button
                   key={h}
                   onClick={() => setActiveHourModal(h)}
-                  className="flex-1 flex items-end justify-center pb-1 text-[9px] font-mono text-workspace-secondary hover:text-workspace-text hover:bg-workspace-sidebar rounded transition-colors relative group"
+                  aria-label={`${h}:00 UTC`}
+                  className="flex-1 min-w-0 flex items-end justify-center pb-1 text-[9px] font-mono text-workspace-secondary hover:text-workspace-text hover:bg-workspace-sidebar rounded transition-colors relative group"
                 >
-                  {h}
+                  {/* Columns can't fit 24 two-digit labels on a phone: label every third hour there. */}
+                  <span className={h % 3 === 0 ? '' : 'max-sm:invisible'}>{h}</span>
                   {/* Hover tooltip for hour */}
                 </button>
               ))}
@@ -244,14 +248,14 @@ export const MeetingNavigatorApp: React.FC = () => {
             <div className="relative flex flex-col gap-2">
               {locations.map(loc => (
                 <div key={loc.id} className="flex items-center h-10 group/row">
-                  <div style={{ width: LABEL_WIDTH }} className="shrink-0 pr-6 flex flex-col">
+                  <div style={{ width: LABEL_WIDTH }} className="shrink-0 pr-3 md:pr-6 flex flex-col min-w-0">
                     <div className="text-[11px] font-black truncate uppercase tracking-tight text-workspace-text leading-none flex items-center gap-2">
                       {loc.isPrimary && <Star size={10} className="text-workspace-accent fill-workspace-accent" />}
                       {loc.label}
                     </div>
                     <div className="text-[8px] font-bold text-workspace-secondary truncate opacity-40 uppercase tracking-widest mt-1.5">{loc.timezone}</div>
                   </div>
-                  <div className="flex-1 flex h-full gap-1">
+                  <div className="flex-1 min-w-0 flex h-full gap-1">
                     {hours.map(h => {
                       const date = new Date(); date.setUTCHours(h);
                       const localH = parseInt(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: loc.timezone }).format(date), 10);

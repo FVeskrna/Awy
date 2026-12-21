@@ -210,23 +210,26 @@ export const WorklogApp: React.FC = () => {
           <div className="flex gap-2">
              <button 
                 onClick={exportPDF}
-                className="flex items-center gap-2 px-4 py-2 border border-workspace-border rounded-xl text-[10px] font-black uppercase tracking-widest text-workspace-secondary hover:text-workspace-accent hover:border-workspace-accent transition-all bg-white"
+                aria-label="Export PDF"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[36px] border border-workspace-border rounded-xl text-[10px] font-black uppercase tracking-widest text-workspace-secondary hover:text-workspace-accent hover:border-workspace-accent transition-all bg-white"
             >
-              <FileDown size={14} /> PDF
+              <FileDown size={14} /> <span className="hidden sm:inline">PDF</span>
             </button>
             <button 
                 onClick={handleCopyAll}
-                className="flex items-center gap-2 px-6 py-2 bg-workspace-accent text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-workspace-accent/20 hover:brightness-110 active:scale-95 transition-all"
+                aria-label="Copy all"
+                className="flex items-center gap-2 px-3 sm:px-6 py-2 min-h-[36px] bg-workspace-accent text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-workspace-accent/20 hover:brightness-110 active:scale-95 transition-all"
             >
-              <Copy size={16} /> Copy All
+              <Copy size={16} /> <span className="hidden sm:inline">Copy All</span>
             </button>
           </div>
         }
       >
-          <div className="flex items-center gap-3 bg-workspace-sidebar/50 px-4 py-2 rounded-xl border border-workspace-border/50">
+          <div className="flex items-center gap-1 bg-workspace-sidebar/50 px-1 py-1 rounded-xl border border-workspace-border/50">
               <button 
                 onClick={() => navigateDate(-1)}
-                className="text-workspace-secondary hover:text-workspace-accent transition-colors"
+                aria-label="Previous day"
+                className="w-9 h-9 flex items-center justify-center rounded-lg text-workspace-secondary hover:text-workspace-accent transition-colors"
                 title="Previous Day"
               >
                   <ChevronLeft size={16} />
@@ -242,7 +245,8 @@ export const WorklogApp: React.FC = () => {
               <button 
                 onClick={() => navigateDate(1)}
                 disabled={isToday}
-                className={`transition-colors ${isToday ? 'opacity-20 cursor-not-allowed' : 'text-workspace-secondary hover:text-workspace-accent'}`}
+                aria-label="Next day"
+                className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${isToday ? 'opacity-20 cursor-not-allowed' : 'text-workspace-secondary hover:text-workspace-accent'}`}
                 title="Next Day"
               >
                   <ChevronRight size={16} />
@@ -388,8 +392,7 @@ export const WorklogApp: React.FC = () => {
                             <span className="text-[9px] font-black text-workspace-secondary/40 uppercase tracking-widest">Base Time:</span>
                             <input 
                                 type="time" 
-                                style={{fontSize: '9px'}}
-                                className="bg-transparent border-none font-bold text-workspace-accent outline-none"
+                                className="text-[9px] bg-transparent border-none font-bold text-workspace-accent outline-none"
                                 value={dayStartTime}
                                 onChange={e => setDayStartTime(e.target.value)}
                             />
