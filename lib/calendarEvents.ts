@@ -20,7 +20,7 @@ export interface CalendarEvent {
 
 interface TaskInput { id: string; title: string; dueDate: string; status: string; category?: string; recurrence?: Recurrence | null; parentId?: string }
 interface PersonInput { id: string; name: string; birthday?: string | null }
-interface AssetInput { id: string; productName: string; purchaseDate: string; warrantyDurationMonths: number | string }
+interface AssetInput { id: string; productName: string; purchaseDate: string | null; warrantyDurationMonths: number | string }
 interface WorklogInput { date: string; duration_minutes: number; work_item: string | null }
 
 export interface CalendarSources {

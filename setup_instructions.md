@@ -71,30 +71,7 @@ on storage.objects for select
 using ( bucket_id = 'receipts' );
 ```
 
-## 3. Edge Function Setup (Terminal)
-
-You need to deploy the `process-warranty` function and set the Gemini API key.
-
-**Prerequisites:**
-- [Supabase CLI](https://supabase.com/docs/guides/cli) installed.
-- Logged in via `supabase login`.
-- Linked to your project via `supabase link --project-ref <your-project-id>`.
-
-**Commands:**
-
-1.  **Set the API Key Secret**:
-    Get your key from [Google AI Studio](https://aistudio.google.com/).
-    ```bash
-    supabase secrets set GEMINI_API_KEY=your_actual_api_key_here
-    ```
-
-2.  **Deploy the Function**:
-    ```bash
-    supabase functions deploy process-warranty --no-verify-jwt
-    ```
-    *Note: We use `--no-verify-jwt` if you want to call it easily from the client without complex RLS for the function itself, but usually, the client `supabase.functions.invoke` automatically sends the user's JWT. If you enforce JWT verification (default), ensure your client is authenticated.*
-
-## 4. Local Environment
+## 3. Local Environment
 
 Ensure your `.env.local` contains your Supabase credentials so the frontend can connect.
 

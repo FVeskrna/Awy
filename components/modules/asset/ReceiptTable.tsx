@@ -1,7 +1,7 @@
 import React from 'react';
 import { Asset } from '../../../types';
 import { Trash2, ShoppingBag, ExternalLink, ShieldCheck, ShieldAlert } from 'lucide-react';
-import { getWarrantyStatus } from '../../../utils/assetUtils';
+import { formatAssetPrice, getWarrantyStatus } from '../../../utils/assetUtils';
 
 interface ReceiptTableProps {
     assets: Asset[];
@@ -53,11 +53,11 @@ export const ReceiptTable: React.FC<ReceiptTableProps> = ({ assets, onDelete }) 
                                     </td>
                                     <td className="py-3 px-4">
                                         <span className="text-xs font-black text-workspace-text font-mono tracking-tight">
-                                            {asset.currency} {Number(asset.price).toFixed(2)}
+                                            {formatAssetPrice(asset.price, asset.currency)}
                                         </span>
                                     </td>
                                     <td className="py-3 px-4">
-                                        <span className="text-[10px] font-mono text-workspace-text font-medium">{asset.purchaseDate}</span>
+                                        <span className="text-[10px] font-mono text-workspace-text font-medium">{asset.purchaseDate || '—'}</span>
                                     </td>
                                     <td className="py-3 px-4">
                                         <div className="flex items-center gap-2">

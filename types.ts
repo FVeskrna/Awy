@@ -124,8 +124,8 @@ export interface Asset {
   id: string;
   productName: string;
   storeName: string;
-  purchaseDate: string;
-  price: number | string;
+  purchaseDate: string | null;
+  price: number | string | null;
   currency: string;
   warrantyDurationMonths: number | string;
   receiptUrl: string;

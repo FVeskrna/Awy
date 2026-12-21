@@ -42,6 +42,9 @@ export const assetService = {
             .insert([
                 {
                     ...asset,
+                    // The date and number columns reject '', so a field left blank is stored as null.
+                    purchaseDate: asset.purchaseDate || null,
+                    price: asset.price === '' ? null : asset.price,
                     user_id: userId,
                     createdAt: new Date().toISOString()
                 }
@@ -61,7 +64,7 @@ export const assetService = {
             .from('assets')
             .select('*')
             .eq('user_id', userId)
-            .order('purchaseDate', { ascending: false });
+            .order('purchaseDate', { ascending: false, nullsFirst: false });
 
         if (error) {
             console.error("Error fetching assets:", error);

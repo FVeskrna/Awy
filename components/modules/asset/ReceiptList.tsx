@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Asset } from '../../../types';
-import { getWarrantyStatus } from '../../../utils/assetUtils';
+import { formatAssetPrice, getWarrantyStatus } from '../../../utils/assetUtils';
 import { Trash2, ShoppingBag, Calendar, ExternalLink, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { useDevice } from '../../../hooks/useDevice';
 import { MobileAssetCard } from './MobileAssetCard';
@@ -64,7 +64,7 @@ export const ReceiptList: React.FC<ReceiptListProps> = ({ assets, onDelete }) =>
                             </div>
                             <div className="flex flex-col items-end gap-1">
                                 <span className="text-xs font-black text-workspace-text font-mono tracking-tight">
-                                    {asset.currency} {Number(asset.price).toFixed(2)}
+                                    {formatAssetPrice(asset.price, asset.currency)}
                                 </span>
                             </div>
                         </div>
@@ -74,7 +74,7 @@ export const ReceiptList: React.FC<ReceiptListProps> = ({ assets, onDelete }) =>
                                 <span className="text-[8px] font-bold text-workspace-secondary uppercase tracking-widest flex items-center gap-1">
                                     <Calendar size={8} /> Date
                                 </span>
-                                <span className="text-[10px] font-mono text-workspace-text font-medium">{asset.purchaseDate}</span>
+                                <span className="text-[10px] font-mono text-workspace-text font-medium">{asset.purchaseDate || '—'}</span>
                             </div>
                             <div className={`rounded-lg p-2 flex flex-col gap-1 ${isValid ? 'bg-green-50/50' : 'bg-red-50/50'}`}>
                                 <span className={`text-[8px] font-bold uppercase tracking-widest flex items-center gap-1 ${isValid ? 'text-green-600' : 'text-red-500'}`}>
