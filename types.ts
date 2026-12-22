@@ -91,13 +91,14 @@ export interface FolderType {
 export interface Habit {
   id: string;
   name: string;
+  /** Every day it was ticked ("YYYY-MM-DD", oldest first). The three fields below come from this. */
+  completedDates: string[];
   streak: number;
   completedToday: boolean;
   lastCompletedDate: string | null;
 }
 
 export interface ChecklistData {
-  lastResetDate: string;
   items: Habit[];
 }
 

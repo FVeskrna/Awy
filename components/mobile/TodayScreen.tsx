@@ -7,6 +7,7 @@ import { mentalLoadService } from '../../services/mentalLoadService';
 import { worklogService } from '../../services/worklogService';
 import { useAuth } from '../../services/authContext';
 import { ChecklistData, Task, TaskPriority } from '../../types';
+import { toggleHabitDay } from '../../lib/habits';
 import { withNextOccurrences } from '../../lib/recurrence';
 import { upcomingBirthdays, whenLabel } from '../../lib/birthdays';
 import { useGifts } from '../modules/gifts/hooks/useGifts';
@@ -58,7 +59,7 @@ export const TodayScreen: React.FC = () => {
 
   useEffect(() => {
     taskService.getAll().then(setTasks).catch(() => setTasks([]));
-    habitService.getData().then(setHabits).catch(() => setHabits({ lastResetDate: todayKey, items: [] }));
+    habitService.getData().then(setHabits).catch(() => setHabits({ items: [] }));
     mentalLoadService.getEntries().then(entries => {
       const last = entries[entries.length - 1];
       if (last && isToday(new Date(last.timestamp))) setEnergy({ level: last.level, at: last.timestamp });
@@ -103,16 +104,7 @@ export const TodayScreen: React.FC = () => {
   const toggleHabit = (id: string) => {
     if (!habits) return;
     if (navigator.vibrate) navigator.vibrate(8);
-    const items = habits.items.map(h => {
-      if (h.id !== id) return h;
-      const completing = !h.completedToday;
-      return {
-        ...h,
-        completedToday: completing,
-        lastCompletedDate: completing ? todayKey : h.lastCompletedDate,
-        streak: completing ? h.streak + 1 : Math.max(0, h.streak - 1),
-      };
-    });
+    const items = habits.items.map(h => (h.id === id ? toggleHabitDay(h, todayKey, todayKey) : h));
     const next = { ...habits, items };
     setHabits(next);
     habitService.saveData(next);
