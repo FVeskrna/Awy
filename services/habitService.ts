@@ -1,8 +1,6 @@
 import { todayKey } from '../lib/localDate';
-import { startNewDay } from '../lib/habits';
-
-import { Habit, ChecklistData } from '../components/modules/ChecklistModule';
-
+import { datesFromStreak, withCompletedDates } from '../lib/habits';
+import { Habit, ChecklistData } from '../types';
 import { supabase } from '../lib/supabase';
 import { loadWithCache, rememberIds, syncCollection, writeCache } from '../lib/dataSafety';
 
@@ -12,9 +10,13 @@ const getUserId = async () => {
   return session?.user?.id;
 };
 
-const mapHabit = (h: any): Habit => ({
+/** Before single days were recorded, a habit only had its streak counter. */
+type StoredHabit = Omit<Habit, 'completedDates'> & { completedDates?: string[] | null };
+
+const mapHabit = (h: any): StoredHabit => ({
   id: h.id,
   name: h.name,
+  completedDates: h.completed_dates,
   streak: h.streak,
   completedToday: h.completed_today,
   lastCompletedDate: h.last_completed_date,
@@ -22,34 +24,24 @@ const mapHabit = (h: any): Habit => ({
 
 export const habitService = {
   async getData(): Promise<ChecklistData> {
-    const today = todayKey();
     const userId = await getUserId();
-    if (!userId) return { lastResetDate: today, items: [] };
+    if (!userId) return { items: [] };
 
-    const [settingsRes, habitsRes] = await Promise.all([
-      supabase.from('user_settings').select('*').eq('user_id', userId).maybeSingle(),
-      loadWithCache<Habit[]>('habits', async () => {
-        const { data, error } = await supabase.from('habits').select('*');
-        if (error) throw error;
-        return (data || []).map(mapHabit);
-      }),
-    ]);
+    const res = await loadWithCache<StoredHabit[]>('habits', async () => {
+      const { data, error } = await supabase.from('habits').select('*');
+      if (error) throw error;
+      return (data || []).map(mapHabit);
+    });
+    if (!res) return { items: [] };
+    if (res.fresh) rememberIds('habits', res.data.map(h => h.id));
 
-    if (!habitsRes) return { lastResetDate: today, items: [] };
-    if (habitsRes.fresh) rememberIds('habits', habitsRes.data.map(h => h.id));
-
-    let items = habitsRes.data;
-    let lastResetDate = settingsRes.data?.checklist_last_reset_date || today;
-
-    // New day: clear today's ticks. Only write that back when the habits actually loaded from
-    // Supabase; saving an empty or stale list used to be able to delete every habit.
-    if (lastResetDate !== today) {
-      items = items.map(h => startNewDay(h, today));
-      lastResetDate = today;
-      if (habitsRes.fresh && !settingsRes.error) this.saveData({ lastResetDate, items });
-    }
-
-    return { lastResetDate, items };
+    // Streak and today's tick are worked out from the ticked days on every load, so a new day
+    // needs no reset.
+    const today = todayKey();
+    return {
+      items: res.data.map(h =>
+        withCompletedDates(h, h.completedDates ?? datesFromStreak(h.streak, h.lastCompletedDate), today)),
+    };
   },
 
   async saveData(data: ChecklistData): Promise<void> {
@@ -59,16 +51,12 @@ export const habitService = {
       return;
     }
 
-    await supabase.from('user_settings').upsert({
-      user_id: userId,
-      checklist_last_reset_date: data.lastResetDate
-    });
-
     // Only deletes habits that were loaded and have since been removed (see lib/dataSafety).
     await syncCollection('habits', data.items.map(h => ({
       id: h.id,
       user_id: userId,
       name: h.name,
+      completed_dates: h.completedDates,
       streak: h.streak,
       completed_today: h.completedToday,
       last_completed_date: h.lastCompletedDate

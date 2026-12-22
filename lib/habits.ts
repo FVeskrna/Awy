@@ -1,23 +1,56 @@
+import { addDays, format, parseISO } from 'date-fns';
 import { dayBefore } from './localDate';
 
-export interface HabitDay {
+/** `completedDates` is the record; the other fields are worked out from it. Days are "YYYY-MM-DD". */
+export interface HabitDays {
+  completedDates: string[];
   streak: number;
   completedToday: boolean;
   lastCompletedDate: string | null;
 }
 
-/** Ticks or unticks a habit for `today` ("YYYY-MM-DD"), keeping the streak in step. */
-export function toggleHabit<T extends HabitDay>(habit: T, today: string): T {
-  if (!habit.completedToday) {
-    return { ...habit, completedToday: true, lastCompletedDate: today, streak: habit.streak + 1 };
+/** Days ticked in a row up to now. Today still being open doesn't end the streak; a missed yesterday does. */
+export function currentStreak(completedDates: string[], today: string): number {
+  const done = new Set(completedDates);
+  let day = done.has(today) ? today : dayBefore(today);
+  let streak = 0;
+  while (done.has(day)) {
+    streak++;
+    day = dayBefore(day);
   }
-  const streak = Math.max(0, habit.streak - 1);
-  // Unticking today: the streak (if any is left) last continued yesterday.
-  return { ...habit, completedToday: false, streak, lastCompletedDate: streak > 0 ? dayBefore(today) : null };
+  return streak;
 }
 
-/** Start of a new day: clears the tick, and ends the streak if a whole day was missed. */
-export function startNewDay<T extends HabitDay>(habit: T, today: string): T {
-  const continues = habit.lastCompletedDate === today || habit.lastCompletedDate === dayBefore(today);
-  return { ...habit, completedToday: habit.lastCompletedDate === today, streak: continues ? habit.streak : 0 };
+/** The habit with these ticked days, and its streak and today's tick worked out from them. */
+export function withCompletedDates<T extends object>(habit: T, dates: string[], today: string): T & HabitDays {
+  const completedDates = [...new Set(dates)].sort();
+  return {
+    ...habit,
+    completedDates,
+    streak: currentStreak(completedDates, today),
+    completedToday: completedDates.includes(today),
+    lastCompletedDate: completedDates[completedDates.length - 1] ?? null,
+  };
+}
+
+/** Ticks or unticks a habit on any day up to today. */
+export function toggleHabitDay<T extends HabitDays>(habit: T, day: string, today: string): T {
+  if (day > today) return habit;
+  const dates = habit.completedDates.includes(day)
+    ? habit.completedDates.filter(d => d !== day)
+    : [...habit.completedDates, day];
+  return withCompletedDates(habit, dates, today);
+}
+
+/** The ticked days behind an old streak counter, from before single days were recorded. */
+export function datesFromStreak(streak: number, lastCompletedDate: string | null): string[] {
+  if (!lastCompletedDate) return [];
+  // The last ticked day is certain even if the counter has since been reset to 0.
+  return daysEndingOn(lastCompletedDate, Math.max(1, streak));
+}
+
+/** `count` days in order, the last one being `end`. */
+export function daysEndingOn(end: string, count: number): string[] {
+  const last = parseISO(end);
+  return Array.from({ length: count }, (_, i) => format(addDays(last, i - count + 1), 'yyyy-MM-dd'));
 }

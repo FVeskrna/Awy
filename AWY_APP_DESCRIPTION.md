@@ -15,7 +15,7 @@ The app adapts between desktop and mobile — on a phone you navigate from a bar
 | Module | What it does |
 |---|---|
 | **Tasks** | To-do list with priorities (Normal / High / Urgent), statuses, categories, due dates and estimates. Pin important tasks to the top. |
-| **Checklist** | Daily habits tracker with streak counters. Resets automatically each day. |
+| **Checklist** | Daily habits tracker with streaks. Forgot a day? Tick any past day and the streak is recounted. |
 | **Mental Load** | Log your cognitive energy level (1–5) throughout the day with tags like `#DeepWork` or `#BadSleep`. Visualises your focus trend over time. |
 | **Deep Work** | Full-screen focus timer. Blocks distractions and tracks your session. |
 | **Notes** | Rich text note editor with folders (Work, Personal, Ideas, Journal), pinning, and markdown support. |
@@ -181,7 +181,8 @@ Snippet {
 }
 
 Habit {
-  id, name, streak, completedToday, lastCompletedDate
+  id, name, completedDates: string[],  // every ticked day
+  streak, completedToday, lastCompletedDate  // worked out from completedDates
 }
 
 LoadEntry {
